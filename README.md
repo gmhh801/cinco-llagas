@@ -1,5 +1,7 @@
 # Cinco Llagas · Contemplación 3D
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25745487.svg)](https://doi.org/10.5281/zenodo.25745487)
+
 > *«La oración vocal ha de ir siempre acompañada y animada por la meditación; conviene rezar delante de un crucifijo que te inspire devoción, o tenerlo contigo, contemplarlo y besar la llaga correspondiente.»* — P. Pablo García, C.P., *«Nuestra» Pasión*
 
 Aplicación web progresiva (**PWA**) y aplicación nativa para **Android (APK)**, **100 % offline-first**, hermana del [Devocionario Pasionista](https://github.com/gmhh801/devocionario-pasionista), dedicada a profundizar en la devoción propia de la **Congregación de la Pasión de Jesucristo (Misioneros Pasionistas)** mediante una **escena 3D interactiva en Three.js** sincronizada paso a paso con la oración.
