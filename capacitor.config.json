@@ -1,0 +1,25 @@
+{
+  "appId": "com.pasionistasreg.cincollagas",
+  "appName": "Cinco Llagas 3D",
+  "webDir": "dist-web",
+  "android": {
+    "backgroundColor": "#0E0A0A",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 450,
+      "launchAutoHide": true,
+      "backgroundColor": "#0E0A0A",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#0E0A0A"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+type: software
+title: "Cinco Llagas · Contemplación 3D"
+message: "Si utilizas o referencias esta aplicación contemplativa en 3D (PWA y Android), por favor cítala con los siguientes metadatos."
+version: "1.0.0"
+date-released: "2026-12-29"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/gmhh801/cinco-llagas"
+url: "https://gmhh801.github.io/cinco-llagas/"
+abstract: "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7 y R8) 100 % offline dedicada a la contemplación de la Corona de las Cinco Llagas de la Congregación de la Pasión. Combina un escaneo fotogramétrico 3D histórico del Crucifijo en Three.js (The Hunt Museum, CC BY 4.0) con cámara cinematográfica sincronizada con audio neuronal Opus offline, cuentas interactivas con respuesta háptica nativa, silencio contemplativo configurable, atmósferas sonoras locales Web Audio, giroscopio contemplativo opcional, signo litúrgico de sangre en viernes y Hora Nona, profundización bíblica y de San Pablo de la Cruz, Modo Libre y Modo Oratorio."
+authors:
+  - family-names: "Hernández"
+    given-names: "Geovani Misael"
+    orcid: "https://orcid.org/0009-0005-8161-5166"
+    affiliation: "Instituto Superior Pedro Francisco Bonó"
+keywords:
+  - cinco-llagas
+  - espiritualidad-pasionista
+  - san-pablo-de-la-cruz
+  - threejs
+  - webgl
+  - patrimonio-3d
+  - audio-offline
+  - opus
+  - pwa
+  - android
+  - capacitor
+  - offline-first
+  - humanidades-digitales
+  - software-libre

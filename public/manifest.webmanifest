@@ -1,0 +1,31 @@
+{
+  "name": "Cinco Llagas · Contemplación 3D",
+  "short_name": "Cinco Llagas",
+  "description": "Meditación contemplativa en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión. 100 % offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E0A0A",
+  "theme_color": "#6C1414",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/signum.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
