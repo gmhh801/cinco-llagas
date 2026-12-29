@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6C1414" />
+  <meta name="description" content="Contemplación interactiva en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión. Audio neuronal Opus offline, silencio contemplativo y profundización espiritual." />
+  <meta name="author" content="Geovani Misael Hernández" />
+  <link rel="canonical" href="https://gmhh801.github.io/cinco-llagas/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_MX" />
+  <meta property="og:title" content="Cinco Llagas · Contemplación 3D" />
+  <meta property="og:description" content="Meditación interactiva en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión: audio neuronal Opus offline, silencio contemplativo, giroscopio opcional y profundización espiritual." />
+  <meta property="og:url" content="https://gmhh801.github.io/cinco-llagas/" />
+  <meta property="og:image" content="https://gmhh801.github.io/cinco-llagas/icons/icon-512.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cinco Llagas · Contemplación 3D</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/signum.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": ["WebApplication", "SoftwareSourceCode"],
+    "@id": "https://gmhh801.github.io/cinco-llagas/#app",
+    "name": "Cinco Llagas · Contemplación 3D",
+    "url": "https://gmhh801.github.io/cinco-llagas/",
+    "downloadUrl": "https://github.com/gmhh801/cinco-llagas/releases/download/v1.0.0/Cinco-Llagas-3D-v1.0.0.apk",
+    "codeRepository": "https://github.com/gmhh801/cinco-llagas",
+    "applicationCategory": "LifestyleApplication",
+    "operatingSystem": "Web, Android 6.0+, iOS, Linux, Windows, macOS",
+    "softwareVersion": "1.0.0",
+    "programmingLanguage": ["HTML", "CSS", "JavaScript", "Java"],
+    "inLanguage": "es",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "description": "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7) 100 % offline para contemplar en 3D la Corona de las Cinco Llagas de la Congregación de la Pasión, con audio neuronal Opus sincronizado, silencio contemplativo, atmósferas Web Audio, respuesta háptica nativa, giroscopio opcional, profundización bíblica y sentencias de San Pablo de la Cruz.",
+    "creator": {
+      "@type": "Person",
+      "@id": "https://gmhh801.github.io/#person",
+      "name": "Geovani Misael Hernández",
+      "url": "https://gmhh801.github.io/",
+      "sameAs": "https://orcid.org/0009-0005-8161-5166"
+    },
+    "editor": {
+      "@id": "https://gmhh801.github.io/#person"
+    }
+  }
+  </script>
+  <script type="module" crossorigin src="./assets/index-C_DwLRot.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-DpcrFxGD.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DgHj2YFF.css">
+</head>
+<body>
+  <!-- Cortinilla ligera de primer inicio (corre mientras carga el 3D; tocable para omitir) -->
+  <div class="splash-screen" id="splash-screen" aria-label="Bienvenida Pasionista">
+    <div class="splash-band splash-band-top"></div>
+    <div class="splash-center">
+      <img src="./icons/signum.svg" alt="Signo Pasionista" class="splash-emblem" />
+      <p class="splash-greeting">«La Pasión de nuestro Señor Jesucristo esté siempre en nuestros corazones.»</p>
+      <span class="splash-author">San Pablo de la Cruz · Las Cinco Llagas</span>
+    </div>
+    <div class="splash-band splash-band-bottom"></div>
+  </div>
+
+  <!-- Escena 3D de pantalla completa -->
+  <div id="scene-canvas" class="scene-canvas" aria-label="Crucifijo 3D interactivo de las Cinco Llagas"></div>
+
+  <!-- Viñeta sutil para legibilidad de los textos sobre el 3D -->
+  <div class="scene-vignette" aria-hidden="true"></div>
+
+  <!-- Botón flotante para salir del Modo Oratorio -->
+  <button id="btn-exit-oratorio" class="oratorio-exit-btn" hidden aria-label="Mostrar controles">
+    ✦ Mostrar controles
+  </button>
+
+  <!-- Barra superior contemplativa -->
+  <header class="hud-topbar" id="hud-topbar">
+    <div class="brand-wrap">
+      <img src="./icons/signum.svg" alt="Signo Pasionista" class="brand-emblem" />
+      <div class="brand-text">
+        <span class="brand-kicker">Espiritualidad Pasionista</span>
+        <h1 class="brand-title">Cinco Llagas</h1>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="Modo de oración">
+      <button class="mode-tab is-active" id="tab-corona" role="tab" aria-selected="true" data-mode="corona">Corona</button>
+      <button class="mode-tab" id="tab-libre" role="tab" aria-selected="false" data-mode="libre">Libre</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="hud-icon-btn" id="btn-oratorio" title="Modo Oratorio (ocultar interfaz)" aria-label="Modo Oratorio">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="hud-icon-btn" id="btn-settings" title="Ajustes de oración" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Selector rápido de las 5 Llagas + Vista General -->
+  <nav class="wound-rail" id="wound-rail" aria-label="Navegación por las Cinco Llagas">
+    <button class="wound-pill is-active" data-focus="intro">Cruz</button>
+    <button class="wound-pill" data-focus="llaga-1" data-wound="0">I · Pie izq.</button>
+    <button class="wound-pill" data-focus="llaga-2" data-wound="1">II · Pie der.</button>
+    <button class="wound-pill" data-focus="llaga-3" data-wound="2">III · Mano izq.</button>
+    <button class="wound-pill" data-focus="llaga-4" data-wound="3">IV · Mano der.</button>
+    <button class="wound-pill" data-focus="llaga-5" data-wound="4">V · Costado</button>
+  </nav>
+
+  <!-- Tarjeta flotante del Mini-tutorial interactivo vivo (3 pasos) -->
+  <aside class="tutorial-banner" id="tutorial-banner" hidden aria-live="polite">
+    <div class="tutorial-head">
+      <span class="tutorial-step-badge" id="tutorial-step-badge">Guía · 1 de 3</span>
+      <button class="tutorial-skip-btn" id="btn-tutorial-skip">Omitir</button>
+    </div>
+    <strong class="tutorial-title" id="tutorial-title">Contempla cada llaga en 3D</strong>
+    <p class="tutorial-body" id="tutorial-body">
+      Gira la Cruz suavemente con tu dedo o toca cualquiera de las cinco luces para acercarte a esa llaga.
+    </p>
+    <div class="tutorial-actions">
+      <button class="chip-btn is-gold" id="btn-tutorial-next">Siguiente →</button>
+    </div>
+  </aside>
+
+  <!-- Banner de calibración 3D (solo activo al calibrar un .glb propio) -->
+  <div class="calibration-banner" id="calibration-banner" hidden>
+    <div class="calibration-text">
+      <strong id="calibration-step-label">Calibrar 1.ª Llaga (Pie izquierdo)</strong>
+      <span>Toca el punto exacto sobre tu crucifijo 3D</span>
+    </div>
+    <div class="calibration-actions">
+      <button class="chip-btn" id="btn-calib-skip">Siguiente</button>
+      <button class="chip-btn is-gold" id="btn-calib-done">Terminar</button>
+    </div>
+  </div>
+
+  <!-- Superposición de Silencio Contemplativo -->
+  <section class="silence-overlay" id="silence-overlay" hidden aria-live="polite">
+    <div class="silence-card">
+      <div class="silence-ring-wrap">
+        <svg class="silence-svg" viewBox="0 0 100 100">
+          <circle class="silence-track" cx="50" cy="50" r="44" />
+          <circle class="silence-progress" id="silence-progress-circle" cx="50" cy="50" r="44" />
+        </svg>
+        <span class="silence-seconds" id="silence-seconds">15</span>
+      </div>
+      <span class="silence-kicker">Silencio contemplativo</span>
+      <p class="silence-prompt" id="silence-prompt">Señor, graba tus llagas en mi corazón.</p>
+      <blockquote class="silence-quote" id="silence-quote"></blockquote>
+      <button class="chip-btn" id="btn-skip-silence">Continuar oración →</button>
+    </div>
+  </section>
+
+  <!-- Panel inferior: MODO CORONA GUIADA -->
+  <main class="hud-bottom" id="panel-corona">
+    <div class="prayer-card" id="corona-prayer-card">
+      <div class="prayer-card-head">
+        <div>
+          <span class="prayer-kicker" id="step-kicker">Inicio de la Corona</span>
+          <h2 class="prayer-title" id="step-title">Invocación inicial</h2>
+        </div>
+        <div class="prayer-head-actions">
+          <button class="chip-btn" id="btn-open-depth" hidden title="Cita bíblica y reflexión de San Pablo de la Cruz">
+            ✦ Profundizar
+          </button>
+          <button class="chip-btn is-crimson" id="btn-kiss-wound" hidden title="Contemplar y honrar esta llaga">
+            ♥ Contemplar
+          </button>
+        </div>
+      </div>
+
+      <p class="prayer-body" id="step-text">
+        Dios mío, ven en mi ayuda. Señor, date prisa en socorrerme.
+      </p>
+
+      <!-- Cuentas interactivas de la llaga actual (5 Glorias + 1 Avemaría o 3 Avemarías de cierre) -->
+      <div class="beads-row" id="beads-row" hidden>
+        <span class="beads-label" id="beads-label">Cuentas de la llaga</span>
+        <div class="beads-dots" id="beads-dots" role="group" aria-label="Cuentas de la Corona"></div>
+      </div>
+
+      <!-- Barra de transporte de audio sincronizado -->
+      <div class="transport-bar">
+        <div class="transport-left">
+          <button class="chip-btn is-subtle" id="btn-speed" title="Velocidad de recitación">1.0×</button>
+          <button class="chip-btn is-subtle" id="btn-ambient-quick" title="Fondo sonoro contemplativo">♪ Capilla</button>
+        </div>
+
+        <div class="transport-center">
+          <button class="ctrl-btn" id="btn-prev" aria-label="Paso anterior" title="Anterior">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="ctrl-btn is-primary" id="btn-play" aria-label="Reproducir o pausar oración" title="Reproducir / Pausar">
+            <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+          </button>
+          <button class="ctrl-btn" id="btn-next" aria-label="Siguiente paso" title="Siguiente">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+          </button>
+        </div>
+
+        <div class="transport-right">
+          <span class="progress-counter" id="progress-counter">1 / 48</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Panel inferior: MODO CONTEMPLACIÓN LIBRE -->
+  <section class="hud-bottom" id="panel-libre" hidden>
+    <div class="prayer-card libre-card">
+      <div class="prayer-card-head">
+        <div>
+          <span class="prayer-kicker" id="libre-kicker">Contemplación libre</span>
+          <h2 class="prayer-title" id="libre-title">Toca una llaga en la Cruz</h2>
+        </div>
+        <div class="prayer-head-actions">
+          <button class="chip-btn is-crimson" id="btn-libre-listen" hidden>▶ Escuchar llaga</button>
+          <button class="chip-btn is-subtle" id="btn-libre-ambient">♪ Fondo</button>
+        </div>
+      </div>
+
+      <div id="libre-content" class="libre-body">
+        <p class="libre-hint">
+          Gira la Cruz suavemente con el dedo y toca cualquiera de las cinco luces para acercarte a esa llaga, meditar su Palabra y rezar en silencio.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal de bienvenida y configuración básica la primera vez -->
+  <aside class="sheet-overlay is-centered" id="welcome-modal" hidden aria-hidden="true">
+    <div class="sheet-backdrop"></div>
+    <div class="sheet-card welcome-card" role="dialog" aria-label="Bienvenida a Cinco Llagas 3D">
+      <div class="welcome-head">
+        <img src="./icons/signum.svg" alt="Signo Pasionista" class="welcome-emblem" />
+        <span class="sheet-kicker">Oratorio Pasionista 3D</span>
+        <h2>Prepara tu espacio de oración</h2>
+        <p class="welcome-intro">Ajusta cómo prefieres contemplar las Cinco Llagas. Podrás cambiarlo siempre en ⚙ Ajustes.</p>
+      </div>
+
+      <div class="sheet-body">
+        <div class="setting-block">
+          <label class="setting-label">Silencio tras proclamar cada llaga</label>
+          <div class="pill-grid cols-3" id="w-opt-silencio">
+            <button class="pill-opt" data-val="0">Sin pausa</button>
+            <button class="pill-opt is-active" data-val="15">15 seg</button>
+            <button class="pill-opt" data-val="30">30 seg</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label">Atmósfera sonora</label>
+          <div class="pill-grid cols-4" id="w-opt-ambient">
+            <button class="pill-opt" data-val="none">Silencio</button>
+            <button class="pill-opt is-active" data-val="capilla">Capilla</button>
+            <button class="pill-opt" data-val="vigilia">Vigilia</button>
+            <button class="pill-opt" data-val="lluvia">Lluvia</button>
+          </div>
+        </div>
+
+        <div class="setting-block setting-row">
+          <div>
+            <span class="setting-label mb-0">Giroscopio contemplativo</span>
+            <p class="setting-help">Mueve suavemente el celular para orbitar alrededor de la llaga.</p>
+          </div>
+          <input type="checkbox" id="w-opt-gyro" class="toggle-switch" />
+        </div>
+
+        <div class="welcome-actions">
+          <button class="chip-btn is-crimson full-width" id="btn-welcome-tutorial">Ver breve guía con ejemplo (3 pasos)</button>
+          <button class="chip-btn is-subtle full-width" id="btn-welcome-start">Comenzar a orar ahora</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hoja modal: Profundización de la Llaga -->
+  <aside class="sheet-overlay" id="depth-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="depth-sheet"></div>
+    <div class="sheet-card" role="dialog" aria-label="Profundización contemplativa de la llaga">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker" id="depth-kicker">Primera Llaga</span>
+          <h2 id="depth-title">La del pie izquierdo</h2>
+        </div>
+        <button class="hud-icon-btn" data-close-sheet="depth-sheet" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sheet-body" id="depth-body"></div>
+    </div>
+  </aside>
+
+  <!-- Hoja modal: Ajustes de Oración -->
+  <aside class="sheet-overlay" id="settings-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="settings-sheet"></div>
+    <div class="sheet-card" role="dialog" aria-label="Ajustes de oración">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">Oratorio 3D</span>
+          <h2>Ajustes de oración</h2>
+        </div>
+        <button class="hud-icon-btn" data-close-sheet="settings-sheet" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="setting-block">
+          <label class="setting-label">Modalidad de la Corona</label>
+          <div class="pill-grid" id="opt-variante">
+            <button class="pill-opt is-active" data-val="tradicional">Tradicional (Audio Opus)</button>
+            <button class="pill-opt" data-val="tres-dias">3 Días («Nuestra» Pasión)</button>
+          </div>
+          <div class="pill-grid mt-8" id="opt-dia" hidden>
+            <button class="pill-opt is-active" data-val="dia1">Día 1 · Personal</button>
+            <button class="pill-opt" data-val="dia2">Día 2 · Social</button>
+            <button class="pill-opt" data-val="dia3">Día 3 · Moral</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label">Silencio contemplativo tras cada llaga</label>
+          <div class="pill-grid cols-4" id="opt-silencio">
+            <button class="pill-opt" data-val="0">Sin pausa</button>
+            <button class="pill-opt is-active" data-val="15">15 s</button>
+            <button class="pill-opt" data-val="30">30 s</button>
+            <button class="pill-opt" data-val="60">60 s</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label">Atmósfera sonora (local, 0 KB)</label>
+          <div class="pill-grid cols-4" id="opt-ambient">
+            <button class="pill-opt" data-val="none">Silencio</button>
+            <button class="pill-opt is-active" data-val="capilla">Capilla</button>
+            <button class="pill-opt" data-val="vigilia">Vigilia</button>
+            <button class="pill-opt" data-val="lluvia">Lluvia</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label">Signo litúrgico · Sangre en las heridas</label>
+          <div class="pill-grid cols-3" id="opt-blood">
+            <button class="pill-opt is-active" data-val="auto">Viernes y 15h</button>
+            <button class="pill-opt" data-val="always">Siempre</button>
+            <button class="pill-opt" data-val="off">Desactivado</button>
+          </div>
+          <p class="setting-help" id="blood-status-note">
+            En modo automático se activa los viernes y durante la Hora Nona (15:00). En la 5.ª Llaga brotan sangre y agua (Jn 19, 34).
+          </p>
+        </div>
+
+        <div class="setting-block setting-row">
+          <div>
+            <span class="setting-label mb-0">Giroscopio contemplativo</span>
+            <p class="setting-help">Inclina suavemente el celular para mover la cámara alrededor de la llaga.</p>
+          </div>
+          <input type="checkbox" id="opt-gyro" class="toggle-switch" />
+        </div>
+
+        <div class="setting-block setting-row">
+          <div>
+            <span class="setting-label mb-0">Vibración háptica en cada cuenta</span>
+            <p class="setting-help">Pulso discreto al completar cada Gloria y doble pulso en el Avemaría.</p>
+          </div>
+          <input type="checkbox" id="opt-haptic" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-block setting-row">
+          <div>
+            <span class="setting-label mb-0">Campanilla entre misterios</span>
+            <p class="setting-help">Tono suave de monasterio al concluir cada llaga.</p>
+          </div>
+          <input type="checkbox" id="opt-chime" class="toggle-switch" checked />
+        </div>
+
+        <hr class="sheet-divider" />
+
+        <div class="setting-block setting-dual-actions">
+          <button class="chip-btn is-subtle full-width" id="btn-replay-tutorial">Ver guía interactiva</button>
+          <button class="chip-btn is-subtle full-width" id="btn-reset-beads">Reiniciar cuentas</button>
+        </div>
+
+        <div class="setting-block mb-0">
+          <button class="advanced-link-btn" id="btn-open-advanced">
+            <span>Opciones avanzadas del modelo 3D</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hoja modal separada: Opciones Avanzadas del Modelo 3D -->
+  <aside class="sheet-overlay" id="advanced-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="advanced-sheet"></div>
+    <div class="sheet-card" role="dialog" aria-label="Opciones avanzadas del modelo 3D">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">Configuración avanzada</span>
+          <h2>Modelo 3D y Calibración</h2>
+        </div>
+        <button class="hud-icon-btn" data-close-sheet="advanced-sheet" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="setting-block">
+          <label class="setting-label">Crucifijo 3D activo (.glb)</label>
+          <p class="setting-help" id="model-status-text">
+            Modelo activo: Crucifijo italiano barroco en palisandro y boj, atr. Andrea Fantoni c. 1700 (The Hunt Museum, CC BY 4.0).
+          </p>
+          <div class="model-actions">
+            <label class="chip-btn is-gold file-btn">
+              Importar modelo .glb
+              <input type="file" id="input-glb-file" accept=".glb,.gltf" hidden />
+            </label>
+            <button class="chip-btn" id="btn-calibrate-wounds">Calibrar 5 llagas</button>
+            <button class="chip-btn is-subtle" id="btn-restore-cross" hidden>Restaurar modelo integrado</button>
+          </div>
+          <p class="setting-help mt-8">
+            Los modelos importados se guardan localmente en tu dispositivo (IndexedDB) para funcionar sin conexión.
+          </p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Notificación sutil (toast) -->
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+</body>
+</html>
