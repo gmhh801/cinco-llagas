@@ -85,3 +85,9 @@ export function loadWoundCalibration() {
     return null;
   }
 }
+
+export function clearWoundCalibration() {
+  try {
+    localStorage.removeItem(KEY_CALIBRATION);
+  } catch {}
+}

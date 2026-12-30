@@ -17,14 +17,14 @@ import {
   clearCustomGlb,
   saveWoundCalibration,
   loadWoundCalibration,
+  clearWoundCalibration,
 } from './storage/modelStore.js';
 
 // ==========================================================================
-// Estado persistente de preferencias, bienvenida y cuentas de la Corona
+// Estado persistente de preferencias (v3: Nivel Esencial + Giroscopio + Háptico por defecto)
 // ==========================================================================
-const PREFS_KEY = 'cl3d_prefs_v2';
+const PREFS_KEY = 'cl3d_prefs_v4';
 const BEADS_KEY = 'cl3d_beads_v1';
-const ONBOARD_KEY = 'cl3d_onboarded_v1';
 
 const SPEED_LIST = [0.85, 1.0, 1.15];
 const AMBIENT_LABELS = {
@@ -35,31 +35,42 @@ const AMBIENT_LABELS = {
 };
 const AMBIENT_ORDER = ['none', 'capilla', 'vigilia', 'lluvia'];
 
+const UI_LEVEL_NOTES = {
+  esencial:
+    'Esencial (predeterminado): solo el Crucificado 3D y el botón translúcido de Play/Pausa, sin texto.',
+  oracion:
+    'Oración: muestra el texto de la oración actual, las cuentas interactivas y el selector superior de las 5 Llagas.',
+  profundo:
+    'Profundo: interfaz completa con profundización bíblica, citas de San Pablo de la Cruz, Modo Libre y Modo Oratorio.',
+};
+
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     return {
+      uiLevel: 'esencial', // 'esencial' | 'oracion' | 'profundo'
       variante: 'tradicional',
       dia: 'dia1',
-      silencioSec: 15,
+      silencioSec: 0,
       ambient: 'capilla',
       rate: 1.0,
       chime: true,
       haptic: true,
-      gyro: false,
+      gyro: true,
       bloodMode: 'auto', // 'auto' (Viernes o Hora Nona 15h) | 'always' | 'off'
       ...(raw ? JSON.parse(raw) : {}),
     };
   } catch {
     return {
+      uiLevel: 'esencial',
       variante: 'tradicional',
       dia: 'dia1',
-      silencioSec: 15,
+      silencioSec: 0,
       ambient: 'capilla',
       rate: 1.0,
       chime: true,
       haptic: true,
-      gyro: false,
+      gyro: true,
       bloodMode: 'auto',
     };
   }
@@ -111,14 +122,15 @@ const el = {
   btnSettings: document.getElementById('btn-settings'),
   woundRail: document.getElementById('wound-rail'),
 
-  // Bienvenida y Tutorial
-  welcomeModal: document.getElementById('welcome-modal'),
-  wOptSilencio: document.getElementById('w-opt-silencio'),
-  wOptAmbient: document.getElementById('w-opt-ambient'),
-  wOptGyro: document.getElementById('w-opt-gyro'),
-  btnWelcomeTutorial: document.getElementById('btn-welcome-tutorial'),
-  btnWelcomeStart: document.getElementById('btn-welcome-start'),
+  // Nivel Esencial (Play/Pausa translúcido + anillo de 5 Glorias + silencio + botón ⏭)
+  essentialDock: document.getElementById('essential-dock'),
+  btnPlayEssential: document.getElementById('btn-play-essential'),
+  btnNextEssential: document.getElementById('btn-next-essential'),
+  essentialBeadsSvg: document.getElementById('essential-beads-svg'),
+  essentialSilenceSvg: document.getElementById('essential-silence-svg'),
+  essentialSilenceCircle: document.getElementById('essential-silence-circle'),
 
+  // Mini-tutorial bajo demanda
   tutorialBanner: document.getElementById('tutorial-banner'),
   tutorialStepBadge: document.getElementById('tutorial-step-badge'),
   tutorialTitle: document.getElementById('tutorial-title'),
@@ -126,7 +138,7 @@ const el = {
   btnTutorialNext: document.getElementById('btn-tutorial-next'),
   btnTutorialSkip: document.getElementById('btn-tutorial-skip'),
 
-  // Corona guiada
+  // Corona guiada (Niveles Oración y Profundo)
   panelCorona: document.getElementById('panel-corona'),
   coronaPrayerCard: document.getElementById('corona-prayer-card'),
   stepKicker: document.getElementById('step-kicker'),
@@ -152,7 +164,7 @@ const el = {
   silenceQuote: document.getElementById('silence-quote'),
   btnSkipSilence: document.getElementById('btn-skip-silence'),
 
-  // Contemplación libre
+  // Contemplación libre (Nivel Profundo)
   panelLibre: document.getElementById('panel-libre'),
   libreKicker: document.getElementById('libre-kicker'),
   libreTitle: document.getElementById('libre-title'),
@@ -160,9 +172,16 @@ const el = {
   btnLibreListen: document.getElementById('btn-libre-listen'),
   btnLibreAmbient: document.getElementById('btn-libre-ambient'),
 
-  // Calibración
+  // Calibración de precisión X, Y
   calibBanner: document.getElementById('calibration-banner'),
   calibStepLabel: document.getElementById('calibration-step-label'),
+  calibCoords: document.getElementById('calibration-coords'),
+  calibWounds: document.getElementById('calibration-wounds'),
+  calibPad: document.getElementById('calibration-pad'),
+  btnCalibFocus: document.getElementById('btn-calib-focus'),
+  btnCalibStep: document.getElementById('btn-calib-step'),
+  btnCalibBlood: document.getElementById('btn-calib-blood'),
+  btnCalibResetOne: document.getElementById('btn-calib-reset-one'),
   btnCalibSkip: document.getElementById('btn-calib-skip'),
   btnCalibDone: document.getElementById('btn-calib-done'),
 
@@ -173,8 +192,12 @@ const el = {
   depthBody: document.getElementById('depth-body'),
 
   settingsSheet: document.getElementById('settings-sheet'),
+  creditsSheet: document.getElementById('credits-sheet'),
   advancedSheet: document.getElementById('advanced-sheet'),
+  btnOpenCredits: document.getElementById('btn-open-credits'),
   btnOpenAdvanced: document.getElementById('btn-open-advanced'),
+  optUiLevel: document.getElementById('opt-ui-level'),
+  uiLevelNote: document.getElementById('ui-level-note'),
   optVariante: document.getElementById('opt-variante'),
   optDia: document.getElementById('opt-dia'),
   optSilencio: document.getElementById('opt-silencio'),
@@ -195,18 +218,20 @@ const el = {
 };
 
 // ==========================================================================
-// Estado en memoria y háptico contemplativo
+// Estado en memoria y háptico contemplativo nativo
 // ==========================================================================
 const prefs = loadPrefs();
 let beadMap = loadBeads();
 let appMode = 'corona'; // 'corona' | 'libre'
 let activeLibreWound = -1;
 let calibrationIdx = -1;
+let calibStepFine = true; // true = 0.003 (Fino) | false = 0.010 (Normal)
+let calibBloodPreview = true;
 let tutorialStep = -1;
 let freeAudioEl = new Audio();
 let toastTimer = null;
 
-// Control de cortinilla de inicio sin afectar rendimiento
+// Control de cortinilla de inicio sin bloquear la experiencia
 let splashDismissed = false;
 let modelReadyFlag = false;
 let minSplashDone = false;
@@ -226,7 +251,6 @@ function triggerHaptic(kind = 'bead') {
       } else if (kind === 'finish') {
         Haptics.notification({ type: NotificationType.Success }).catch(() => {});
       } else {
-        // Pulso táctil claro tras cada cuenta de Gloria
         Haptics.vibrate({ duration: 38 }).catch(() => {});
       }
       return;
@@ -261,8 +285,31 @@ function dismissSplash(force = false) {
   el.splashScreen.classList.add('is-leaving');
   setTimeout(() => {
     el.splashScreen.hidden = true;
-    maybeShowWelcome();
   }, 520);
+}
+
+// ==========================================================================
+// Nivel de interfaz modular (Esencial · Oración · Profundo)
+// ==========================================================================
+function applyUiLevel(level) {
+  const valid = ['esencial', 'oracion', 'profundo'].includes(level) ? level : 'esencial';
+  prefs.uiLevel = valid;
+  document.documentElement.dataset.uiLevel = valid;
+  scene3D.setCompactFraming(valid === 'esencial');
+
+  // Si baja desde Profundo mientras estaba en Modo Libre, volver a Corona
+  if (valid !== 'profundo' && appMode === 'libre') {
+    setMode('corona');
+  }
+  if (valid !== 'profundo' && document.body.classList.contains('is-oratorio')) {
+    document.body.classList.remove('is-oratorio');
+    el.btnExitOratorio.hidden = true;
+  }
+
+  // Ocultar tarjeta de texto de silencio si pasa a Esencial
+  if (valid === 'esencial') {
+    el.silenceOverlay.hidden = true;
+  }
 }
 
 // ==========================================================================
@@ -272,34 +319,39 @@ const scene3D = new CrucifixScene(el.sceneCanvas, {
   onModelReady() {
     modelReadyFlag = true;
     dismissSplash(false);
+    consumePendingWidgetLaunch();
   },
   onWoundTap(woundIndex) {
     triggerHaptic('double');
     playHeartbeatPulse();
-    if (appMode === 'libre') {
+    if (prefs.uiLevel === 'profundo' && appMode === 'libre') {
       selectLibreWound(woundIndex);
-    } else {
-      const llaga = LLAGAS_PROFUNDIZACION[woundIndex];
-      if (!llaga) return;
-      const cur = engine.getCurrentStep();
-      if (cur && cur.woundIndex === woundIndex) {
+      return;
+    }
+    const llaga = LLAGAS_PROFUNDIZACION[woundIndex];
+    if (!llaga) return;
+    const cur = engine.getCurrentStep();
+    if (cur && cur.woundIndex === woundIndex) {
+      if (prefs.uiLevel !== 'esencial') {
         showToast(`${llaga.numero} · ${llaga.jaculatoriaSilencio}`, 3000);
-      } else {
-        const targetStepIdx = engine.steps.findIndex((s) => s.id === `llaga-${woundIndex + 1}-oracion`);
-        if (targetStepIdx >= 0) {
-          engine.jumpTo(targetStepIdx);
+      }
+    } else {
+      const targetStepIdx = engine.steps.findIndex((s) => s.id === `llaga-${woundIndex + 1}-oracion`);
+      if (targetStepIdx >= 0) {
+        engine.jumpTo(targetStepIdx);
+        if (prefs.uiLevel !== 'esencial') {
           showToast(`Contemplando ${llaga.numero}`, 2200);
         }
       }
     }
   },
   onCalibrationPlaced(woundIndex) {
-    triggerHaptic('bead');
+    triggerHaptic('light');
     const cal = scene3D.getWoundCalibration();
     saveWoundCalibration(cal);
+    updateCalibrationCoords();
     const llaga = LLAGAS_PROFUNDIZACION[woundIndex];
-    showToast(`${llaga.numero} ubicada`, 1600);
-    advanceCalibration();
+    showToast(`${llaga.numero} reubicada · afina con las flechas X, Y`, 1700);
   },
 });
 
@@ -314,7 +366,6 @@ const engine = new MeditationEngine({
   onBeadComplete(beadId, step) {
     beadMap[beadId] = true;
     saveBeads(beadMap);
-    // Respuesta háptica nativa tras cada cuenta (Gloria vs. Avemaría/Cierre)
     if (step?.beadKind === 'avemaria' || step?.beadKind === 'cierre') {
       triggerHaptic('double');
     } else {
@@ -357,71 +408,147 @@ const engine = new MeditationEngine({
     const active = state === 'playing' || state === 'silence';
     el.btnPlay.classList.toggle('is-playing', active);
     el.btnPlay.setAttribute('aria-pressed', String(active));
+    el.btnPlayEssential.classList.toggle('is-playing', active);
+    el.btnPlayEssential.setAttribute('aria-pressed', String(active));
+    el.btnNextEssential.classList.toggle('is-playing', active);
+    el.essentialBeadsSvg.classList.toggle('is-playing', active);
     scene3D.setBreathing(active || appMode === 'libre');
   },
   onSilenceTick(info) {
     if (!info) {
       el.silenceOverlay.hidden = true;
+      el.essentialSilenceSvg.classList.remove('is-visible');
+      el.essentialBeadsSvg.classList.remove('is-obscured');
       return;
     }
+    const ratio = Math.max(0, info.remaining / Math.max(1, info.total));
+    if (prefs.uiLevel === 'esencial') {
+      // Nivel Esencial: línea dorada perimetral alrededor del círculo disminuyendo hasta 0
+      el.silenceOverlay.hidden = true;
+      el.essentialBeadsSvg.classList.add('is-obscured');
+      el.essentialSilenceSvg.classList.add('is-visible');
+      const essentialCirc = 219.91;
+      el.essentialSilenceCircle.style.strokeDashoffset = String(essentialCirc * (1 - ratio));
+      return;
+    }
+    el.essentialSilenceSvg.classList.remove('is-visible');
+    el.essentialBeadsSvg.classList.remove('is-obscured');
     el.silenceOverlay.hidden = false;
     el.silenceSeconds.textContent = String(info.remaining);
     el.silencePrompt.textContent = info.prompt || '';
     el.silenceQuote.textContent = info.quote ? `${info.quote} (${info.quoteRef})` : '';
     const circumference = 276.46;
-    const ratio = Math.max(0, info.remaining / Math.max(1, info.total));
     el.silenceProgress.style.strokeDashoffset = String(circumference * (1 - ratio));
   },
   onFinished() {
     triggerHaptic('finish');
-    showToast('Corona de las Cinco Llagas concluida. Que la Pasión de Jesús esté siempre en tu corazón.', 4200);
+    if (prefs.uiLevel !== 'esencial') {
+      showToast('Corona de las Cinco Llagas concluida. Que la Pasión de Jesús esté siempre en tu corazón.', 4200);
+    }
   },
 });
 
 // ==========================================================================
-// Bienvenida y Mini-tutorial interactivo vivo (3 pasos)
+// Enlace directo desde el Widget de Android (Llaga del día + autoPlay opcional)
 // ==========================================================================
-const TUTORIAL_STEPS = [
-  {
-    badge: 'Guía · 1 de 3',
-    title: 'Contempla cada llaga en 3D',
-    body: 'Observa cómo la cámara se acerca a la 1.ª Llaga. Puedes girar la Cruz suavemente con tu dedo o tocar cualquiera de las cinco luces.',
-    action() {
+function handleWidgetLaunch(detail) {
+  if (!detail) return;
+  const wIdx = typeof detail.woundIndex === 'number' ? detail.woundIndex : -1;
+  const autoPlay = Boolean(detail.autoPlay);
+  if (wIdx >= 0 && wIdx < LLAGAS_PROFUNDIZACION.length) {
+    const stepIdx = engine.steps.findIndex((s) => s.id === `llaga-${wIdx + 1}-oracion`);
+    if (stepIdx >= 0) {
       setMode('corona');
-      scene3D.focusTarget('llaga-1', { duration: 1.5 });
-      scene3D.triggerWoundPulse(0);
-      highlightRail('llaga-1');
+      engine.jumpTo(stepIdx, { autoPlay });
+      scene3D.triggerWoundPulse(wIdx);
+      return;
+    }
+  }
+  if (autoPlay) {
+    engine.play();
+  }
+}
+
+function consumePendingWidgetLaunch() {
+  if (window.__WIDGET_LAUNCH__) {
+    const detail = window.__WIDGET_LAUNCH__;
+    window.__WIDGET_LAUNCH__ = null;
+    handleWidgetLaunch(detail);
+  }
+}
+
+window.addEventListener('widget-launch', (e) => {
+  handleWidgetLaunch(e.detail);
+});
+
+// ==========================================================================
+// Guía rápida bajo demanda (adaptada al nivel actual)
+// ==========================================================================
+function getTutorialSteps() {
+  if (prefs.uiLevel === 'esencial') {
+    return [
+      {
+        badge: 'Guía · 1 de 2',
+        title: 'Toca la Cruz y escucha',
+        body: 'Inclina suavemente el celular (giroscopio activo), toca cualquier llaga para acercarte o pulsa ▶ abajo para iniciar la Corona con audio y respuesta háptica.',
+        focusEl: () => el.btnPlayEssential,
+        action() {
+          scene3D.focusTarget('llaga-1', { duration: 1.4 });
+          scene3D.triggerWoundPulse(0);
+        },
+      },
+      {
+        badge: 'Guía · 2 de 2',
+        title: 'Niveles de interfaz en ⚙',
+        body: 'Estás en Nivel Esencial (sin texto). Si deseas ver las oraciones, las cuentas o la profundización bíblica, toca ⚙ arriba y cambia a Nivel Oración o Profundo.',
+        focusEl: () => el.btnSettings,
+        action() {
+          scene3D.focusTarget('intro', { duration: 1.3 });
+        },
+      },
+    ];
+  }
+  return [
+    {
+      badge: 'Guía · 1 de 3',
+      title: 'Contempla cada llaga en 3D',
+      body: 'Gira la Cruz suavemente con tu dedo, inclina el celular con el giroscopio o toca cualquiera de las cinco luces para acercarte.',
+      action() {
+        setMode('corona');
+        scene3D.focusTarget('llaga-1', { duration: 1.4 });
+        scene3D.triggerWoundPulse(0);
+        highlightRail('llaga-1');
+      },
     },
-  },
-  {
-    badge: 'Guía · 2 de 3',
-    title: 'Oración, cuentas y profundización',
-    body: 'Pulsa ▶ para rezar con audio sincronizado y pausa de silencio, toca las cuentas manualmente (con vibración háptica) o abre ✦ Profundizar para leer la Escritura.',
-    focusEl: () => el.coronaPrayerCard,
-    action() {
-      const idx = engine.steps.findIndex((s) => s.id === 'llaga-1-oracion');
-      if (idx >= 0) engine.jumpTo(idx, { autoPlay: false });
+    {
+      badge: 'Guía · 2 de 3',
+      title: 'Oración, cuentas y silencio',
+      body: 'Pulsa ▶ para rezar con audio sincronizado, cuentas con vibración háptica y pausa de silencio tras cada llaga.',
+      focusEl: () => el.coronaPrayerCard,
+      action() {
+        const idx = engine.steps.findIndex((s) => s.id === 'llaga-1-oracion');
+        if (idx >= 0) engine.jumpTo(idx, { autoPlay: false });
+      },
     },
-  },
-  {
-    badge: 'Guía · 3 de 3',
-    title: 'Modo Oratorio y Ajustes',
-    body: 'Toca el ojo arriba a la derecha para ocultar los controles y orar solo frente a la Cruz. En ⚙ puedes activar el giroscopio o el signo de sangre de los viernes.',
-    focusEl: () => el.btnOratorio,
-    action() {
-      engine.jumpTo(0, { autoPlay: false });
-      scene3D.focusTarget('intro', { duration: 1.3 });
-      highlightRail('intro');
+    {
+      badge: 'Guía · 3 de 3',
+      title: 'Personaliza tu experiencia en ⚙',
+      body: 'En ⚙ puedes alternar entre los niveles Esencial, Oración y Profundo, ajustar el silencio, el fondo sonoro o el signo de sangre de los viernes.',
+      focusEl: () => el.btnSettings,
+      action() {
+        engine.jumpTo(0, { autoPlay: false });
+        scene3D.focusTarget('intro', { duration: 1.3 });
+        highlightRail('intro');
+      },
     },
-  },
-];
+  ];
+}
 
 function clearTourFocus() {
   document.querySelectorAll('.is-tour-focus').forEach((n) => n.classList.remove('is-tour-focus'));
 }
 
 function startTutorial() {
-  closeSheet('welcome-modal');
   closeSheet('settings-sheet');
   tutorialStep = 0;
   renderTutorialStep();
@@ -429,16 +556,17 @@ function startTutorial() {
 
 function renderTutorialStep() {
   clearTourFocus();
-  if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length) {
+  const steps = getTutorialSteps();
+  if (tutorialStep < 0 || tutorialStep >= steps.length) {
     finishTutorial();
     return;
   }
-  const st = TUTORIAL_STEPS[tutorialStep];
+  const st = steps[tutorialStep];
   el.tutorialStepBadge.textContent = st.badge;
   el.tutorialTitle.textContent = st.title;
   el.tutorialBody.textContent = st.body;
   el.btnTutorialNext.textContent =
-    tutorialStep === TUTORIAL_STEPS.length - 1 ? 'Comenzar a orar ✓' : 'Siguiente →';
+    tutorialStep === steps.length - 1 ? 'Entendido ✓' : 'Siguiente →';
   el.tutorialBanner.hidden = false;
   st.action?.();
   const focusNode = st.focusEl?.();
@@ -449,23 +577,6 @@ function finishTutorial() {
   tutorialStep = -1;
   clearTourFocus();
   el.tutorialBanner.hidden = true;
-  localStorage.setItem(ONBOARD_KEY, '1');
-}
-
-function maybeShowWelcome() {
-  if (localStorage.getItem(ONBOARD_KEY)) return;
-  syncWelcomeUI();
-  openSheet('welcome-modal');
-}
-
-function syncWelcomeUI() {
-  el.wOptSilencio.querySelectorAll('.pill-opt').forEach((b) => {
-    b.classList.toggle('is-active', Number(b.dataset.val) === prefs.silencioSec);
-  });
-  el.wOptAmbient.querySelectorAll('.pill-opt').forEach((b) => {
-    b.classList.toggle('is-active', b.dataset.val === prefs.ambient);
-  });
-  el.wOptGyro.checked = Boolean(prefs.gyro);
 }
 
 // ==========================================================================
@@ -507,7 +618,81 @@ function renderCoronaStep(step, index, total) {
   renderBeadsForStep(step);
 }
 
+function buildSegmentedArcPaths(count, radius = 35, cx = 40, cy = 40, padDeg = 5.5) {
+  const stepDeg = 360 / count;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const paths = [];
+  for (let i = 0; i < count; i++) {
+    const a1 = toRad(-90 + i * stepDeg + padDeg);
+    const a2 = toRad(-90 + (i + 1) * stepDeg - padDeg);
+    const x1 = (cx + radius * Math.cos(a1)).toFixed(2);
+    const y1 = (cy + radius * Math.sin(a1)).toFixed(2);
+    const x2 = (cx + radius * Math.cos(a2)).toFixed(2);
+    const y2 = (cy + radius * Math.sin(a2)).toFixed(2);
+    paths.push(`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`);
+  }
+  return paths;
+}
+
+const ARC_PATHS_5 = buildSegmentedArcPaths(5, 35, 40, 40, 5.5);
+const ARC_PATHS_3 = buildSegmentedArcPaths(3, 35, 40, 40, 6.5);
+
+function renderEssentialBeadRing(step) {
+  const svg = el.essentialBeadsSvg;
+  if (!svg) return;
+  if (!step) {
+    svg.classList.remove('is-visible');
+    return;
+  }
+
+  const isWoundPhase = step.woundIndex >= 0;
+  const isCierrePhase =
+    step.phase === 'cierre' || step.phase === 'cierre-cuenta' || step.phase === 'cierre-final';
+
+  if (!isWoundPhase && !isCierrePhase) {
+    svg.classList.remove('is-visible');
+    return;
+  }
+
+  svg.classList.add('is-visible');
+
+  if (isWoundPhase) {
+    const mIdx = step.woundIndex;
+    const isAveMariaNow = step.beadKind === 'avemaria';
+    svg.innerHTML = ARC_PATHS_5.map((d, i) => {
+      const g = i + 1;
+      const id = `m${mIdx}_g${g}`;
+      const isCurrent = step.beadId === id;
+      const isDone = Boolean(beadMap[id]);
+      const cls = [
+        'essential-bead-seg',
+        isAveMariaNow ? 'is-avemaria-phase' : isCurrent ? 'is-current' : isDone ? 'is-done' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return `<path class="${cls}" d="${d}" />`;
+    }).join('');
+  } else {
+    const isFinalDone = step.phase === 'cierre-final';
+    svg.innerHTML = ARC_PATHS_3.map((d, i) => {
+      const n = i + 1;
+      const id = `cierre_am${n}`;
+      const isCurrent = step.beadId === id;
+      const isDone = isFinalDone || Boolean(beadMap[id]);
+      const cls = [
+        'essential-bead-seg',
+        'is-gold-bead',
+        isCurrent ? 'is-current' : isDone ? 'is-done' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return `<path class="${cls}" d="${d}" />`;
+    }).join('');
+  }
+}
+
 function renderBeadsForStep(step) {
+  renderEssentialBeadRing(step);
   if (!step) {
     el.beadsRow.hidden = true;
     return;
@@ -665,47 +850,75 @@ function highlightRail(focusKey) {
     btn.classList.toggle('is-active', isMatch);
     if (isMatch) activeBtn = btn;
   });
-  if (activeBtn) {
+  if (activeBtn && prefs.uiLevel !== 'esencial') {
     activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
 }
 
 // ==========================================================================
-// Calibración interactiva de las 5 Llagas (solo en Opciones Avanzadas)
+// Calibración de precisión X, Y de las 5 Llagas (círculos + sangre)
 // ==========================================================================
+function updateCalibrationCoords() {
+  if (calibrationIdx < 0) return;
+  const cal = scene3D.getWoundCalibration();
+  const pt = cal[calibrationIdx];
+  if (!pt) return;
+  el.calibCoords.textContent = `X ${pt[0].toFixed(3)} · Y ${pt[1].toFixed(3)} · Z ${pt[2].toFixed(3)}`;
+}
+
+function syncCalibToolButtons() {
+  el.btnCalibStep.textContent = calibStepFine ? 'Paso: Fino' : 'Paso: Normal';
+  el.btnCalibBlood.textContent = calibBloodPreview ? 'Sangre: Sí' : 'Sangre: No';
+  el.btnCalibBlood.classList.toggle('is-crimson', calibBloodPreview);
+  el.btnCalibBlood.classList.toggle('is-subtle', !calibBloodPreview);
+}
+
+function selectCalibrationWound(idx, { refocus = true } = {}) {
+  calibrationIdx = Math.max(0, Math.min(LLAGAS_PROFUNDIZACION.length - 1, idx));
+  const llaga = LLAGAS_PROFUNDIZACION[calibrationIdx];
+  el.calibStepLabel.textContent = `${llaga.numero} · ${llaga.tituloCorto}`;
+  el.calibWounds.querySelectorAll('.calib-wound-pill').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.calibIdx) === calibrationIdx);
+  });
+  scene3D.setCalibrationMode(calibrationIdx, { refocus });
+  scene3D.setBloodPreviewOverride(calibBloodPreview);
+  updateCalibrationCoords();
+}
+
 function startCalibration() {
   closeSheet('settings-sheet');
   closeSheet('advanced-sheet');
-  calibrationIdx = 0;
-  updateCalibrationBanner();
-  scene3D.setCalibrationMode(calibrationIdx);
-}
-
-function updateCalibrationBanner() {
-  if (calibrationIdx < 0 || calibrationIdx >= LLAGAS_PROFUNDIZACION.length) {
-    finishCalibration();
-    return;
-  }
-  const llaga = LLAGAS_PROFUNDIZACION[calibrationIdx];
-  el.calibStepLabel.textContent = `Calibrar ${llaga.numero} (${llaga.tituloCorto})`;
+  engine.pause();
+  document.body.classList.add('is-calibrating');
   el.calibBanner.hidden = false;
-  scene3D.setCalibrationMode(calibrationIdx);
+  el.calibPad.hidden = false;
+  calibBloodPreview = true;
+  syncCalibToolButtons();
+  selectCalibrationWound(0, { refocus: true });
 }
 
 function advanceCalibration() {
-  calibrationIdx += 1;
-  if (calibrationIdx >= LLAGAS_PROFUNDIZACION.length) {
-    finishCalibration();
-    showToast('Calibración de las 5 Llagas guardada', 2800);
-  } else {
-    updateCalibrationBanner();
-  }
+  const next = (calibrationIdx + 1) % LLAGAS_PROFUNDIZACION.length;
+  selectCalibrationWound(next, { refocus: true });
 }
 
 function finishCalibration() {
   calibrationIdx = -1;
+  document.body.classList.remove('is-calibrating');
   el.calibBanner.hidden = true;
+  el.calibPad.hidden = true;
   scene3D.setCalibrationMode(-1);
+  applyLiturgicalEffects();
+  const curStep = engine.getCurrentStep();
+  scene3D.focusTarget(curStep?.cameraTarget || 'intro', { duration: 1.0 });
+}
+
+function applyCalibNudge(dirX, dirY) {
+  if (calibrationIdx < 0) return;
+  const delta = calibStepFine ? 0.003 : 0.010;
+  scene3D.nudgeWoundXY(calibrationIdx, dirX * delta, dirY * delta);
+  saveWoundCalibration(scene3D.getWoundCalibration());
+  updateCalibrationCoords();
 }
 
 // ==========================================================================
@@ -744,6 +957,11 @@ function applyLiturgicalEffects() {
 }
 
 function syncSettingsUI() {
+  el.optUiLevel.querySelectorAll('.pill-opt').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.val === prefs.uiLevel);
+  });
+  el.uiLevelNote.textContent = UI_LEVEL_NOTES[prefs.uiLevel] || UI_LEVEL_NOTES.esencial;
+
   el.optVariante.querySelectorAll('.pill-opt').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.val === prefs.variante);
   });
@@ -775,14 +993,12 @@ async function applyGyroPref(enable, notify = true) {
     prefs.gyro = false;
     savePrefs(prefs);
     el.optGyro.checked = false;
-    el.wOptGyro.checked = false;
     if (notify) showToast('Giroscopio no disponible o sin permiso en este dispositivo.', 2800);
     return;
   }
   prefs.gyro = enable;
   savePrefs(prefs);
   el.optGyro.checked = enable;
-  el.wOptGyro.checked = enable;
   if (notify) {
     showToast(enable ? 'Giroscopio contemplativo activado' : 'Giroscopio desactivado', 2000);
   }
@@ -809,6 +1025,10 @@ el.btnSettings.addEventListener('click', () => {
   syncSettingsUI();
   openSheet('settings-sheet');
 });
+el.btnOpenCredits.addEventListener('click', () => {
+  closeSheet('settings-sheet');
+  openSheet('credits-sheet');
+});
 el.btnOpenAdvanced.addEventListener('click', () => {
   closeSheet('settings-sheet');
   openSheet('advanced-sheet');
@@ -818,42 +1038,7 @@ document.querySelectorAll('[data-close-sheet]').forEach((node) => {
   node.addEventListener('click', () => closeSheet(node.dataset.closeSheet));
 });
 
-// Bienvenida la primera vez
-el.wOptSilencio.addEventListener('click', (e) => {
-  const btn = e.target.closest('.pill-opt');
-  if (!btn) return;
-  prefs.silencioSec = Number(btn.dataset.val);
-  savePrefs(prefs);
-  syncWelcomeUI();
-  syncSettingsUI();
-  rebuildScript();
-});
-
-el.wOptAmbient.addEventListener('click', (e) => {
-  const btn = e.target.closest('.pill-opt');
-  if (!btn) return;
-  prefs.ambient = btn.dataset.val;
-  savePrefs(prefs);
-  engine.setAmbient(prefs.ambient);
-  syncWelcomeUI();
-  syncSettingsUI();
-});
-
-el.wOptGyro.addEventListener('change', () => {
-  applyGyroPref(el.wOptGyro.checked, false);
-});
-
-el.btnWelcomeTutorial.addEventListener('click', () => {
-  localStorage.setItem(ONBOARD_KEY, '1');
-  startTutorial();
-});
-
-el.btnWelcomeStart.addEventListener('click', () => {
-  localStorage.setItem(ONBOARD_KEY, '1');
-  closeSheet('welcome-modal');
-});
-
-// Mini-tutorial
+// Mini-tutorial bajo demanda
 el.btnTutorialNext.addEventListener('click', () => {
   tutorialStep += 1;
   renderTutorialStep();
@@ -878,8 +1063,20 @@ el.woundRail.querySelectorAll('.wound-pill').forEach((btn) => {
   });
 });
 
-// Controles de la Corona
+// Controles de la Corona (tanto en Nivel Esencial como en Oración/Profundo)
 el.btnPlay.addEventListener('click', () => engine.togglePlayPause());
+el.btnPlayEssential.addEventListener('click', () => {
+  triggerHaptic('light');
+  engine.togglePlayPause();
+});
+el.btnNextEssential.addEventListener('click', () => {
+  triggerHaptic('light');
+  if (engine.state === 'silence') {
+    engine.skipSilence();
+  } else {
+    engine.next();
+  }
+});
 el.btnPrev.addEventListener('click', () => engine.prev());
 el.btnNext.addEventListener('click', () => engine.next());
 el.btnSkipSilence.addEventListener('click', () => engine.skipSilence());
@@ -938,6 +1135,14 @@ el.btnLibreListen.addEventListener('click', () => {
 });
 
 // Ajustes en modal
+el.optUiLevel.addEventListener('click', (e) => {
+  const btn = e.target.closest('.pill-opt');
+  if (!btn) return;
+  applyUiLevel(btn.dataset.val);
+  savePrefs(prefs);
+  syncSettingsUI();
+});
+
 el.optVariante.addEventListener('click', (e) => {
   const btn = e.target.closest('.pill-opt');
   if (!btn) return;
@@ -1023,11 +1228,73 @@ el.btnCalibrateWounds.addEventListener('click', startCalibration);
 el.btnCalibSkip.addEventListener('click', advanceCalibration);
 el.btnCalibDone.addEventListener('click', () => {
   finishCalibration();
-  showToast('Calibración finalizada', 1800);
+  showToast('Ubicación de las 5 Llagas guardada', 2000);
+});
+
+el.calibWounds.addEventListener('click', (e) => {
+  const btn = e.target.closest('.calib-wound-pill');
+  if (!btn) return;
+  selectCalibrationWound(Number(btn.dataset.calibIdx), { refocus: true });
+});
+
+el.btnCalibFocus.addEventListener('click', () => {
+  if (calibrationIdx >= 0) {
+    scene3D.focusTarget(`llaga-${calibrationIdx + 1}`, { duration: 0.7 });
+  }
+});
+
+el.btnCalibStep.addEventListener('click', () => {
+  calibStepFine = !calibStepFine;
+  syncCalibToolButtons();
+});
+
+el.btnCalibBlood.addEventListener('click', () => {
+  calibBloodPreview = !calibBloodPreview;
+  scene3D.setBloodPreviewOverride(calibBloodPreview);
+  syncCalibToolButtons();
+});
+
+el.btnCalibResetOne.addEventListener('click', () => {
+  if (calibrationIdx < 0) return;
+  scene3D.resetWoundToDefault(calibrationIdx);
+  saveWoundCalibration(scene3D.getWoundCalibration());
+  updateCalibrationCoords();
+  triggerHaptic('light');
+  showToast('Llaga restaurada a su posición base', 1600);
+});
+
+// Soporte de toque único y pulsación mantenida en las flechas X, Y
+document.querySelectorAll('.calib-arrow-btn').forEach((btn) => {
+  const dx = Number(btn.dataset.dx || 0);
+  const dy = Number(btn.dataset.dy || 0);
+  let holdTimeout = null;
+  let holdInterval = null;
+
+  const stopHold = () => {
+    clearTimeout(holdTimeout);
+    clearInterval(holdInterval);
+    holdTimeout = null;
+    holdInterval = null;
+  };
+
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    applyCalibNudge(dx, dy);
+    triggerHaptic('light');
+    stopHold();
+    holdTimeout = setTimeout(() => {
+      holdInterval = setInterval(() => applyCalibNudge(dx, dy), 75);
+    }, 280);
+  });
+
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
+    btn.addEventListener(ev, stopHold);
+  });
 });
 
 el.btnRestoreCross.addEventListener('click', async () => {
   await clearCustomGlb();
+  clearWoundCalibration();
   await scene3D.restoreDefaultCross();
   el.modelStatusText.textContent =
     'Modelo activo: Crucifijo italiano barroco en palisandro y boj (The Hunt Museum, CC BY 4.0).';
@@ -1044,16 +1311,16 @@ el.btnResetBeads.addEventListener('click', () => {
 });
 
 // ==========================================================================
-// Arranque: cortinilla en paralelo con la carga del .glb + SW + Capacitor
+// Arranque inmediato: Nivel Esencial + Giroscopio + Háptico por defecto
 // ==========================================================================
 async function bootstrap() {
-  // Mínimo 950 ms de cortinilla y máximo 3200 ms de seguridad
   setTimeout(() => {
     minSplashDone = true;
     dismissSplash(false);
-  }, 950);
-  setTimeout(() => dismissSplash(true), 3200);
+  }, 850);
+  setTimeout(() => dismissSplash(true), 3000);
 
+  applyUiLevel(prefs.uiLevel);
   syncSettingsUI();
   rebuildScript();
 
@@ -1061,7 +1328,6 @@ async function bootstrap() {
     applyGyroPref(true, false);
   }
 
-  // Reevaluar cada minuto por si entra la Hora Nona (15:00) mientras ora
   setInterval(() => {
     if (prefs.bloodMode === 'auto') applyLiturgicalEffects();
   }, 60_000);
@@ -1093,8 +1359,12 @@ async function bootstrap() {
     if (window.Capacitor?.isNativePlatform?.()) {
       const { App } = await import('@capacitor/app');
       App.addListener('backButton', () => {
-        if (!el.advancedSheet.hidden) {
+        if (calibrationIdx >= 0) {
+          finishCalibration();
+        } else if (!el.advancedSheet.hidden) {
           closeSheet('advanced-sheet');
+        } else if (!el.creditsSheet.hidden) {
+          closeSheet('credits-sheet');
         } else if (!el.settingsSheet.hidden) {
           closeSheet('settings-sheet');
         } else if (!el.depthSheet.hidden) {

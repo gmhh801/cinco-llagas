@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-ui-level="esencial">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_MX" />
   <meta property="og:title" content="Cinco Llagas · Contemplación 3D" />
-  <meta property="og:description" content="Meditación interactiva en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión: audio neuronal Opus offline, silencio contemplativo, giroscopio opcional y profundización espiritual." />
+  <meta property="og:description" content="Meditación interactiva en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión: audio neuronal Opus offline, silencio contemplativo, giroscopio y profundización espiritual." />
   <meta property="og:url" content="https://gmhh801.github.io/cinco-llagas/" />
   <meta property="og:image" content="https://gmhh801.github.io/cinco-llagas/icons/icon-512.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -26,7 +26,7 @@
     "@id": "https://gmhh801.github.io/cinco-llagas/#app",
     "name": "Cinco Llagas · Contemplación 3D",
     "url": "https://gmhh801.github.io/cinco-llagas/",
-    "downloadUrl": "https://github.com/gmhh801/cinco-llagas/releases/download/v1.0.0/Cinco-Llagas-3D-v1.0.0.apk",
+    "downloadUrl": "https://github.com/gmhh801/cinco-llagas/releases/download/v1.1.0/Cinco-Llagas-3D-v1.1.0.apk",
     "sameAs": "https://doi.org/10.5281/zenodo.25745487",
     "identifier": {
       "@type": "PropertyValue",
@@ -37,12 +37,12 @@
     "codeRepository": "https://github.com/gmhh801/cinco-llagas",
     "applicationCategory": "LifestyleApplication",
     "operatingSystem": "Web, Android 6.0+, iOS, Linux, Windows, macOS",
-    "softwareVersion": "1.0.0",
+    "softwareVersion": "1.1.0",
     "programmingLanguage": ["HTML", "CSS", "JavaScript", "Java"],
     "inLanguage": "es",
     "isAccessibleForFree": true,
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-    "description": "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7) 100 % offline para contemplar en 3D la Corona de las Cinco Llagas de la Congregación de la Pasión, con audio neuronal Opus sincronizado, silencio contemplativo, atmósferas Web Audio, respuesta háptica nativa, giroscopio opcional, profundización bíblica y sentencias de San Pablo de la Cruz.",
+    "description": "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7, R8 y widget de escritorio) 100 % offline para contemplar en 3D la Corona de las Cinco Llagas de la Congregación de la Pasión, con interfaz modular en 3 niveles, audio neuronal Opus sincronizado, silencio contemplativo, atmósferas Web Audio, respuesta háptica nativa, giroscopio contemplativo, profundización bíblica y sentencias de San Pablo de la Cruz.",
     "creator": {
       "@type": "Person",
       "@id": "https://gmhh801.github.io/#person",
@@ -57,7 +57,7 @@
   </script>
 </head>
 <body>
-  <!-- Cortinilla ligera de primer inicio (corre mientras carga el 3D; tocable para omitir) -->
+  <!-- Cortinilla ligera de inicio (corre en paralelo con la decodificación Draco; tocable para omitir) -->
   <div class="splash-screen" id="splash-screen" aria-label="Bienvenida Pasionista">
     <div class="splash-band splash-band-top"></div>
     <div class="splash-center">
@@ -79,7 +79,7 @@
     ✦ Mostrar controles
   </button>
 
-  <!-- Barra superior contemplativa -->
+  <!-- Barra superior contemplativa (en Nivel Esencial solo muestra el icono ⚙ discreto) -->
   <header class="hud-topbar" id="hud-topbar">
     <div class="brand-wrap">
       <img src="./icons/signum.svg" alt="Signo Pasionista" class="brand-emblem" />
@@ -95,7 +95,7 @@
     </div>
 
     <div class="topbar-actions">
-      <button class="hud-icon-btn" id="btn-oratorio" title="Modo Oratorio (ocultar interfaz)" aria-label="Modo Oratorio">
+      <button class="hud-icon-btn btn-oratorio-only" id="btn-oratorio" title="Modo Oratorio (ocultar interfaz)" aria-label="Modo Oratorio">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
       <button class="hud-icon-btn" id="btn-settings" title="Ajustes de oración" aria-label="Ajustes">
@@ -104,7 +104,7 @@
     </div>
   </header>
 
-  <!-- Selector rápido de las 5 Llagas + Vista General -->
+  <!-- Selector rápido de las 5 Llagas + Vista General (visible en Nivel Oración y Profundo) -->
   <nav class="wound-rail" id="wound-rail" aria-label="Navegación por las Cinco Llagas">
     <button class="wound-pill is-active" data-focus="intro">Cruz</button>
     <button class="wound-pill" data-focus="llaga-1" data-wound="0">I · Pie izq.</button>
@@ -114,34 +114,94 @@
     <button class="wound-pill" data-focus="llaga-5" data-wound="4">V · Costado</button>
   </nav>
 
-  <!-- Tarjeta flotante del Mini-tutorial interactivo vivo (3 pasos) -->
+  <!-- Nivel 1 · Esencial (por defecto): Botón translúcido Play/Pausa centrado con anillo de 5 Glorias + silencio + botón ⏭ -->
+  <div class="essential-dock" id="essential-dock">
+    <div class="essential-row">
+      <span class="essential-spacer" aria-hidden="true"></span>
+      <div class="essential-orb-wrap">
+        <svg class="essential-beads-svg" id="essential-beads-svg" viewBox="0 0 80 80" aria-hidden="true"></svg>
+        <svg class="essential-silence-svg" id="essential-silence-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="essential-silence-track" cx="40" cy="40" r="35" />
+          <circle class="essential-silence-progress" id="essential-silence-circle" cx="40" cy="40" r="35" />
+        </svg>
+        <button class="essential-play-btn" id="btn-play-essential" aria-label="Reproducir o pausar oración" title="Reproducir / Pausar">
+          <svg class="icon-play" viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+        </button>
+      </div>
+      <button class="essential-next-btn" id="btn-next-essential" aria-label="Siguiente paso o saltar silencio" title="Siguiente">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tarjeta flotante del Mini-tutorial interactivo vivo (solo bajo demanda en Ajustes) -->
   <aside class="tutorial-banner" id="tutorial-banner" hidden aria-live="polite">
     <div class="tutorial-head">
-      <span class="tutorial-step-badge" id="tutorial-step-badge">Guía · 1 de 3</span>
-      <button class="tutorial-skip-btn" id="btn-tutorial-skip">Omitir</button>
+      <span class="tutorial-step-badge" id="tutorial-step-badge">Guía · 1 de 2</span>
+      <button class="tutorial-skip-btn" id="btn-tutorial-skip">Cerrar</button>
     </div>
-    <strong class="tutorial-title" id="tutorial-title">Contempla cada llaga en 3D</strong>
+    <strong class="tutorial-title" id="tutorial-title">Contempla y escucha</strong>
     <p class="tutorial-body" id="tutorial-body">
-      Gira la Cruz suavemente con tu dedo o toca cualquiera de las cinco luces para acercarte a esa llaga.
+      Inclina o gira la Cruz suavemente, toca una llaga o pulsa ▶ para iniciar la Corona sincronizada.
     </p>
     <div class="tutorial-actions">
       <button class="chip-btn is-gold" id="btn-tutorial-next">Siguiente →</button>
     </div>
   </aside>
 
-  <!-- Banner de calibración 3D (solo activo al calibrar un .glb propio) -->
+  <!-- Calibrador de precisión 3D (selector superior + cruceta X, Y inferior) -->
   <div class="calibration-banner" id="calibration-banner" hidden>
-    <div class="calibration-text">
-      <strong id="calibration-step-label">Calibrar 1.ª Llaga (Pie izquierdo)</strong>
-      <span>Toca el punto exacto sobre tu crucifijo 3D</span>
+    <div class="calibration-head">
+      <div class="calibration-text">
+        <strong id="calibration-step-label">1.ª Llaga · Pie izquierdo</strong>
+        <span id="calibration-coords">X 0.004 · Y 0.682 · toca el modelo o ajusta con flechas</span>
+      </div>
+      <button class="chip-btn is-gold" id="btn-calib-done">Listo</button>
     </div>
-    <div class="calibration-actions">
-      <button class="chip-btn" id="btn-calib-skip">Siguiente</button>
-      <button class="chip-btn is-gold" id="btn-calib-done">Terminar</button>
+    <div class="calibration-wounds" id="calibration-wounds" role="tablist" aria-label="Elegir llaga a calibrar">
+      <button class="calib-wound-pill is-active" data-calib-idx="0">I · Pie izq.</button>
+      <button class="calib-wound-pill" data-calib-idx="1">II · Pie der.</button>
+      <button class="calib-wound-pill" data-calib-idx="2">III · Mano izq.</button>
+      <button class="calib-wound-pill" data-calib-idx="3">IV · Mano der.</button>
+      <button class="calib-wound-pill" data-calib-idx="4">V · Costado</button>
     </div>
   </div>
 
-  <!-- Superposición de Silencio Contemplativo -->
+  <div class="calibration-pad" id="calibration-pad" hidden aria-label="Controles de ajuste fino X, Y">
+    <div class="calib-dpad" role="group" aria-label="Flechas de desplazamiento X, Y">
+      <span class="calib-dpad-empty" aria-hidden="true"></span>
+      <button class="calib-arrow-btn" id="btn-calib-up" data-dx="0" data-dy="1" aria-label="Subir (+Y)" title="Subir (+Y)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <span class="calib-dpad-empty" aria-hidden="true"></span>
+
+      <button class="calib-arrow-btn" id="btn-calib-left" data-dx="-1" data-dy="0" aria-label="Izquierda (-X)" title="Izquierda (-X)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button class="calib-center-btn" id="btn-calib-focus" aria-label="Centrar cámara en esta llaga" title="Centrar vista">
+        <span class="calib-axis-tag">X·Y</span>
+      </button>
+      <button class="calib-arrow-btn" id="btn-calib-right" data-dx="1" data-dy="0" aria-label="Derecha (+X)" title="Derecha (+X)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+
+      <span class="calib-dpad-empty" aria-hidden="true"></span>
+      <button class="calib-arrow-btn" id="btn-calib-down" data-dx="0" data-dy="-1" aria-label="Bajar (-Y)" title="Bajar (-Y)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <span class="calib-dpad-empty" aria-hidden="true"></span>
+    </div>
+
+    <div class="calib-tools">
+      <button class="chip-btn is-subtle" id="btn-calib-step" title="Cambiar precisión del paso">Paso: Fino</button>
+      <button class="chip-btn is-crimson" id="btn-calib-blood" title="Mostrar gotas de sangre para alinear">Sangre: Sí</button>
+      <button class="chip-btn is-subtle" id="btn-calib-reset-one" title="Restaurar posición original de esta llaga">Restaurar</button>
+      <button class="chip-btn" id="btn-calib-skip" title="Pasar a la siguiente llaga">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- Superposición de Silencio Contemplativo (en Nivel Oración y Profundo) -->
   <section class="silence-overlay" id="silence-overlay" hidden aria-live="polite">
     <div class="silence-card">
       <div class="silence-ring-wrap">
@@ -158,7 +218,7 @@
     </div>
   </section>
 
-  <!-- Panel inferior: MODO CORONA GUIADA -->
+  <!-- Panel inferior: MODO CORONA GUIADA (Nivel Oración y Profundo) -->
   <main class="hud-bottom" id="panel-corona">
     <div class="prayer-card" id="corona-prayer-card">
       <div class="prayer-card-head">
@@ -166,7 +226,7 @@
           <span class="prayer-kicker" id="step-kicker">Inicio de la Corona</span>
           <h2 class="prayer-title" id="step-title">Invocación inicial</h2>
         </div>
-        <div class="prayer-head-actions">
+        <div class="prayer-head-actions profundo-only">
           <button class="chip-btn" id="btn-open-depth" hidden title="Cita bíblica y reflexión de San Pablo de la Cruz">
             ✦ Profundizar
           </button>
@@ -180,7 +240,7 @@
         Dios mío, ven en mi ayuda. Señor, date prisa en socorrerme.
       </p>
 
-      <!-- Cuentas interactivas de la llaga actual (5 Glorias + 1 Avemaría o 3 Avemarías de cierre) -->
+      <!-- Cuentas interactivas de la llaga actual -->
       <div class="beads-row" id="beads-row" hidden>
         <span class="beads-label" id="beads-label">Cuentas de la llaga</span>
         <div class="beads-dots" id="beads-dots" role="group" aria-label="Cuentas de la Corona"></div>
@@ -188,7 +248,7 @@
 
       <!-- Barra de transporte de audio sincronizado -->
       <div class="transport-bar">
-        <div class="transport-left">
+        <div class="transport-left profundo-only">
           <button class="chip-btn is-subtle" id="btn-speed" title="Velocidad de recitación">1.0×</button>
           <button class="chip-btn is-subtle" id="btn-ambient-quick" title="Fondo sonoro contemplativo">♪ Capilla</button>
         </div>
@@ -213,7 +273,7 @@
     </div>
   </main>
 
-  <!-- Panel inferior: MODO CONTEMPLACIÓN LIBRE -->
+  <!-- Panel inferior: MODO CONTEMPLACIÓN LIBRE (Nivel Profundo) -->
   <section class="hud-bottom" id="panel-libre" hidden>
     <div class="prayer-card libre-card">
       <div class="prayer-card-head">
@@ -234,53 +294,6 @@
       </div>
     </div>
   </section>
-
-  <!-- Modal de bienvenida y configuración básica la primera vez -->
-  <aside class="sheet-overlay is-centered" id="welcome-modal" hidden aria-hidden="true">
-    <div class="sheet-backdrop"></div>
-    <div class="sheet-card welcome-card" role="dialog" aria-label="Bienvenida a Cinco Llagas 3D">
-      <div class="welcome-head">
-        <img src="./icons/signum.svg" alt="Signo Pasionista" class="welcome-emblem" />
-        <span class="sheet-kicker">Oratorio Pasionista 3D</span>
-        <h2>Prepara tu espacio de oración</h2>
-        <p class="welcome-intro">Ajusta cómo prefieres contemplar las Cinco Llagas. Podrás cambiarlo siempre en ⚙ Ajustes.</p>
-      </div>
-
-      <div class="sheet-body">
-        <div class="setting-block">
-          <label class="setting-label">Silencio tras proclamar cada llaga</label>
-          <div class="pill-grid cols-3" id="w-opt-silencio">
-            <button class="pill-opt" data-val="0">Sin pausa</button>
-            <button class="pill-opt is-active" data-val="15">15 seg</button>
-            <button class="pill-opt" data-val="30">30 seg</button>
-          </div>
-        </div>
-
-        <div class="setting-block">
-          <label class="setting-label">Atmósfera sonora</label>
-          <div class="pill-grid cols-4" id="w-opt-ambient">
-            <button class="pill-opt" data-val="none">Silencio</button>
-            <button class="pill-opt is-active" data-val="capilla">Capilla</button>
-            <button class="pill-opt" data-val="vigilia">Vigilia</button>
-            <button class="pill-opt" data-val="lluvia">Lluvia</button>
-          </div>
-        </div>
-
-        <div class="setting-block setting-row">
-          <div>
-            <span class="setting-label mb-0">Giroscopio contemplativo</span>
-            <p class="setting-help">Mueve suavemente el celular para orbitar alrededor de la llaga.</p>
-          </div>
-          <input type="checkbox" id="w-opt-gyro" class="toggle-switch" />
-        </div>
-
-        <div class="welcome-actions">
-          <button class="chip-btn is-crimson full-width" id="btn-welcome-tutorial">Ver breve guía con ejemplo (3 pasos)</button>
-          <button class="chip-btn is-subtle full-width" id="btn-welcome-start">Comenzar a orar ahora</button>
-        </div>
-      </div>
-    </div>
-  </aside>
 
   <!-- Hoja modal: Profundización de la Llaga -->
   <aside class="sheet-overlay" id="depth-sheet" hidden aria-hidden="true">
@@ -311,6 +324,18 @@
 
       <div class="sheet-body">
         <div class="setting-block">
+          <label class="setting-label">Nivel de interfaz</label>
+          <div class="pill-grid cols-3" id="opt-ui-level">
+            <button class="pill-opt is-active" data-val="esencial">Esencial</button>
+            <button class="pill-opt" data-val="oracion">Oración</button>
+            <button class="pill-opt" data-val="profundo">Profundo</button>
+          </div>
+          <p class="setting-help" id="ui-level-note">
+            Esencial: solo el Crucificado 3D y el botón translúcido de Play/Pausa, sin texto.
+          </p>
+        </div>
+
+        <div class="setting-block">
           <label class="setting-label">Modalidad de la Corona</label>
           <div class="pill-grid" id="opt-variante">
             <button class="pill-opt is-active" data-val="tradicional">Tradicional (Audio Opus)</button>
@@ -326,8 +351,8 @@
         <div class="setting-block">
           <label class="setting-label">Silencio contemplativo tras cada llaga</label>
           <div class="pill-grid cols-4" id="opt-silencio">
-            <button class="pill-opt" data-val="0">Sin pausa</button>
-            <button class="pill-opt is-active" data-val="15">15 s</button>
+            <button class="pill-opt is-active" data-val="0">Sin pausa</button>
+            <button class="pill-opt" data-val="15">15 s</button>
             <button class="pill-opt" data-val="30">30 s</button>
             <button class="pill-opt" data-val="60">60 s</button>
           </div>
@@ -351,7 +376,7 @@
             <button class="pill-opt" data-val="off">Desactivado</button>
           </div>
           <p class="setting-help" id="blood-status-note">
-            En modo automático se activa los viernes y durante la Hora Nona (15:00). En la 5.ª Llaga brotan sangre y agua (Jn 19, 34).
+            Se activa automáticamente los viernes y durante la Hora Nona (15:00). En la 5.ª Llaga brotan sangre y agua (Jn 19, 34).
           </p>
         </div>
 
@@ -360,7 +385,7 @@
             <span class="setting-label mb-0">Giroscopio contemplativo</span>
             <p class="setting-help">Inclina suavemente el celular para mover la cámara alrededor de la llaga.</p>
           </div>
-          <input type="checkbox" id="opt-gyro" class="toggle-switch" />
+          <input type="checkbox" id="opt-gyro" class="toggle-switch" checked />
         </div>
 
         <div class="setting-block setting-row">
@@ -382,8 +407,15 @@
         <hr class="sheet-divider" />
 
         <div class="setting-block setting-dual-actions">
-          <button class="chip-btn is-subtle full-width" id="btn-replay-tutorial">Ver guía interactiva</button>
+          <button class="chip-btn is-subtle full-width" id="btn-replay-tutorial">Guía rápida</button>
           <button class="chip-btn is-subtle full-width" id="btn-reset-beads">Reiniciar cuentas</button>
+        </div>
+
+        <div class="setting-block">
+          <button class="advanced-link-btn" id="btn-open-credits">
+            <span>Créditos, fuentes y Devocionario Pasionista</span>
+            <span>→</span>
+          </button>
         </div>
 
         <div class="setting-block mb-0">
@@ -391,6 +423,72 @@
             <span>Opciones avanzadas del modelo 3D</span>
             <span>→</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hoja modal: Créditos, Fuentes y App Hermana -->
+  <aside class="sheet-overlay" id="credits-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="credits-sheet"></div>
+    <div class="sheet-card" role="dialog" aria-label="Créditos y fuentes">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">Cinco Llagas · v1.1.0</span>
+          <h2>Créditos y Fuentes</h2>
+        </div>
+        <button class="hud-icon-btn" data-close-sheet="credits-sheet" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="credits-hero">
+          <img src="./icons/signum.svg" alt="Signo Pasionista" class="credits-emblem" />
+          <div>
+            <strong>Cinco Llagas · Contemplación 3D</strong>
+            <p class="setting-help">Aplicación abierta y 100 % offline para la oración en la espiritualidad de la Congregación de la Pasión (Misioneros Pasionistas).</p>
+          </div>
+        </div>
+
+        <div class="credit-block">
+          <span class="depth-label">Edición digital, recopilación y diseño</span>
+          <p class="credit-prose">
+            <strong>Geovani Misael Hernández</strong> · Congregación de la Pasión (Provincia de Cristo Rey) · Instituto Superior Pedro Francisco Bonó.<br />
+            Desarrollo técnico asistido por IA (Antigravity). Código fuente bajo licencia <strong>GNU GPL-3.0-or-later</strong>.
+          </p>
+          <div class="credit-links">
+            <a class="chip-btn is-subtle" href="https://gmhh801.github.io/" target="_blank" rel="noopener">Portafolio ↗</a>
+            <a class="chip-btn is-subtle" href="https://orcid.org/0009-0005-8161-5166" target="_blank" rel="noopener">ORCID ↗</a>
+            <a class="chip-btn is-subtle" href="https://github.com/gmhh801/cinco-llagas" target="_blank" rel="noopener">GitHub ↗</a>
+            <a class="chip-btn is-subtle" href="https://doi.org/10.5281/zenodo.25745487" target="_blank" rel="noopener">DOI Zenodo ↗</a>
+          </div>
+        </div>
+
+        <div class="sister-app-card">
+          <span class="depth-label">Aplicación hermana</span>
+          <strong class="sister-app-title">Devocionario Pasionista · Memoria de la Pasión</strong>
+          <p class="setting-help">
+            Librito de bolsillo 100 % offline con las 9 devociones pasionistas en audio neuronal Opus, Reloj de la Pasión 24h con notificaciones, Diario Espiritual de San Pablo de la Cruz (1720–1721), 15 Santos y Beatos Pasionistas y cuaderno privado de intenciones.
+          </p>
+          <div class="credit-links mt-8">
+            <a class="chip-btn is-crimson" href="https://gmhh801.github.io/devocionario-pasionista/" target="_blank" rel="noopener">Abrir Devocionario ↗</a>
+            <a class="chip-btn is-gold" href="https://github.com/gmhh801/devocionario-pasionista/releases" target="_blank" rel="noopener">Descargar APK ↗</a>
+          </div>
+        </div>
+
+        <div class="credit-block">
+          <span class="depth-label">Escultura 3D histórica (CC BY 4.0)</span>
+          <p class="credit-prose">
+            <em>Crucifix</em> — Crucifijo italiano en madera de palisandro y boj atribuido a Andrea Fantoni (c. 1700). Escaneo fotogramétrico de <strong>The Hunt Museum</strong> (Limerick, Irlanda), archivado en Zenodo (<code>record/18948596</code>) bajo licencia <strong>Creative Commons Attribution 4.0 (CC BY 4.0)</strong>, optimizado con WebP 2K y Draco para uso offline.
+          </p>
+        </div>
+
+        <div class="credit-block mb-0">
+          <span class="depth-label">Fuentes devocionales</span>
+          <ul class="credit-list">
+            <li><em>Nuevo Devoto de la Pasión</em> — P. Fernando Piélagos Mediavilla, C.P. (Misioneros Pasionistas, México).</li>
+            <li><em>«Nuestra» Pasión</em> — P. Pablo García Macho, C.P. (Ediciones Misioneros Pasionistas, Provincia de Cristo Rey, México, 2015).</li>
+            <li><em>Cartas de San Pablo de la Cruz</em> (Cartas a los Laicos I y II).</li>
+          </ul>
         </div>
       </div>
     </div>

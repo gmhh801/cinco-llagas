@@ -4,4 +4,6 @@
     <string name="title_activity_main">Cinco Llagas 3D</string>
     <string name="package_name">com.pasionistasreg.cincollagas</string>
     <string name="custom_url_scheme">com.pasionistasreg.cincollagas</string>
+    <string name="widget_label">Cinco Llagas · Contemplación</string>
+    <string name="widget_description">Llaga sugerida del día, jaculatoria contemplativa y acceso directo a orar en 3D.</string>
 </resources>

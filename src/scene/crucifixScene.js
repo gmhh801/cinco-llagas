@@ -21,14 +21,13 @@ export const PROCEDURAL_WOUND_ANCHORS = [
   { id: 'llaga-5', pos: [-0.12, 0.44, 0.155], camOffset: [-0.28, -0.02, 1.95] },
 ];
 
-// Coordenadas (x, y) verificadas visualmente para The Hunt Museum Crucifix;
-// Z se ajusta automáticamente por raycast directo contra la malla esculpida.
+// Coordenadas (x, y, z) calibradas al milímetro sobre The Hunt Museum Crucifix
 export const BUNDLED_CORPUS_WOUND_ANCHORS = [
-  { id: 'llaga-1', pos: [0.004, 0.682, 0.04], camOffset: [0.22, 0.02, 1.06] }, // 1.ª Pie izquierdo (empeine)
-  { id: 'llaga-2', pos: [-0.024, 0.680, 0.04], camOffset: [-0.22, 0.02, 1.06] }, // 2.ª Pie derecho (clavo/empeine)
-  { id: 'llaga-3', pos: [0.384, 1.716, 0.02], camOffset: [0.12, -0.02, 1.04] }, // 3.ª Mano izquierda (palma)
-  { id: 'llaga-4', pos: [-0.376, 1.692, 0.02], camOffset: [-0.12, -0.02, 1.04] }, // 4.ª Mano derecha (palma/clavo)
-  { id: 'llaga-5', pos: [-0.028, 1.335, 0.06], camOffset: [-0.08, -0.02, 1.16] }, // 5.ª Sagrado costado (costilla der.)
+  { id: 'llaga-1', pos: [-0.006, 0.681, -0.034], camOffset: [0.22, 0.02, 1.06] }, // 1.ª Pie izquierdo (empeine)
+  { id: 'llaga-2', pos: [-0.039, 0.693, 0.064], camOffset: [-0.22, 0.02, 1.06] }, // 2.ª Pie derecho (clavo/empeine)
+  { id: 'llaga-3', pos: [0.393, 1.703, -0.083], camOffset: [0.12, -0.02, 1.04] }, // 3.ª Mano izquierda (palma/clavo)
+  { id: 'llaga-4', pos: [-0.359, 1.671, -0.092], camOffset: [-0.12, -0.02, 1.04] }, // 4.ª Mano derecha (palma/clavo)
+  { id: 'llaga-5', pos: [-0.047, 1.339, 0.009], camOffset: [-0.08, -0.02, 1.16] }, // 5.ª Sagrado costado (costilla der.)
 ];
 
 const CAMERA_PRESETS = {
@@ -157,6 +156,7 @@ export class CrucifixScene {
 
     this.activeWoundIndex = -1;
     this.currentPreset = 'intro';
+    this.compactFraming = true;
     this.isBreathing = true;
     this.userDragging = false;
     this.calibrationWoundIndex = -1;
@@ -185,6 +185,7 @@ export class CrucifixScene {
 
     // Efecto litúrgico de sangre (y agua en la 5.ª Llaga)
     this.bloodEnabled = false;
+    this.bloodPreviewOverride = false;
     this.bloodDroplets = [];
 
     // Pulsos visuales (al contemplar / completar cuenta)
@@ -783,8 +784,17 @@ export class CrucifixScene {
 
   setBloodEffectEnabled(enabled) {
     this.bloodEnabled = Boolean(enabled);
+    this._syncBloodVisibility();
+  }
+
+  setBloodPreviewOverride(enabled) {
+    this.bloodPreviewOverride = Boolean(enabled);
+    this._syncBloodVisibility();
+  }
+
+  _syncBloodVisibility() {
     if (this.bloodGroup) {
-      this.bloodGroup.visible = this.bloodEnabled;
+      this.bloodGroup.visible = this.bloodEnabled || this.bloodPreviewOverride;
     }
   }
 
@@ -854,11 +864,67 @@ export class CrucifixScene {
     ]);
   }
 
-  setCalibrationMode(woundIndex) {
+  setCalibrationMode(woundIndex, { refocus = true } = {}) {
     this.calibrationWoundIndex = woundIndex;
-    if (woundIndex >= 0) {
-      this.focusTarget('libre', { duration: 0.9 });
+    if (woundIndex >= 0 && woundIndex < this.woundAnchors.length) {
+      this.activeWoundIndex = woundIndex;
+      if (refocus) {
+        this.focusTarget(`llaga-${woundIndex + 1}`, { duration: 0.85 });
+      }
+    } else if (woundIndex < 0) {
+      this.setBloodPreviewOverride(false);
     }
+  }
+
+  nudgeWoundXY(woundIndex, dx, dy) {
+    const anchor = this.woundAnchors[woundIndex];
+    if (!anchor) return null;
+    const targetX = anchor.pos.x + dx;
+    const targetY = anchor.pos.y + dy;
+    const nextPos = new THREE.Vector3(targetX, targetY, anchor.pos.z);
+
+    // Mantener la llaga pegada a la superficie esculpida al desplazar X o Y
+    const targetRoot = this.hasCustomModel ? this.customModelGroup : this.proceduralCrossGroup;
+    if (targetRoot) {
+      targetRoot.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(
+        new THREE.Vector3(targetX, targetY, 2.2),
+        new THREE.Vector3(0, 0, -1)
+      );
+      const hits = ray.intersectObject(targetRoot, true);
+      if (hits.length > 0) {
+        const hit = hits[0];
+        const normal = hit.face?.normal
+          ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize()
+          : new THREE.Vector3(0, 0, 1);
+        const zOffset = Math.max(0.0045, normal.z * 0.0055);
+        nextPos.set(targetX, targetY, hit.point.z + zOffset);
+      }
+    }
+
+    this.setWoundPosition(woundIndex, nextPos);
+    return nextPos.toArray();
+  }
+
+  resetWoundToDefault(woundIndex) {
+    const defs = this.isBundledCorpus ? BUNDLED_CORPUS_WOUND_ANCHORS : PROCEDURAL_WOUND_ANCHORS;
+    const def = defs[woundIndex];
+    if (!def || !this.woundAnchors[woundIndex]) return null;
+    this.setWoundPosition(woundIndex, new THREE.Vector3(...def.pos));
+    if (!this.isBundledCorpus) {
+      const targetRoot = this.hasCustomModel ? this.customModelGroup : this.proceduralCrossGroup;
+      if (targetRoot) {
+        this.nudgeWoundXY(woundIndex, 0, 0);
+      }
+    }
+    return this.woundAnchors[woundIndex].pos.toArray();
+  }
+
+  setCompactFraming(isCompact) {
+    const next = Boolean(isCompact);
+    if (this.compactFraming === next) return;
+    this.compactFraming = next;
+    this.focusTarget(this.currentPreset || 'intro', { duration: 0.9 });
   }
 
   focusTarget(targetKey, { duration = 1.65 } = {}) {
@@ -871,7 +937,8 @@ export class CrucifixScene {
     this.gyroCurrentEl = 0;
 
     const isPortrait = this.camera.aspect < 0.78;
-    const verticalLift = isPortrait ? -0.15 : -0.04;
+    // En Nivel Esencial (sin tarjeta inferior de texto), centrar el Crucificado y cada llaga al medio
+    const verticalLift = this.compactFraming ? 0.0 : (isPortrait ? -0.15 : -0.04);
 
     if (targetKey.startsWith('llaga-')) {
       const idx = parseInt(targetKey.split('-')[1], 10) - 1;
@@ -887,8 +954,8 @@ export class CrucifixScene {
     } else {
       this.activeWoundIndex = -1;
       const preset = CAMERA_PRESETS[targetKey] || CAMERA_PRESETS.intro;
-      const aspectFactor = isPortrait ? 1.18 : 1.0;
-      const liftOverview = isPortrait ? -0.26 : 0.0;
+      const aspectFactor = isPortrait ? (this.compactFraming ? 1.06 : 1.18) : 1.0;
+      const liftOverview = this.compactFraming ? 0.02 : (isPortrait ? -0.26 : 0.0);
       this.camToPos.set(preset.pos[0], preset.pos[1] + liftOverview * 0.4, preset.pos[2] * aspectFactor);
       this.targetTo.set(preset.target[0], preset.target[1] + liftOverview, preset.target[2]);
     }
@@ -1004,8 +1071,8 @@ export class CrucifixScene {
 
     if (savedCalibration) {
       this.applyWoundCalibration(savedCalibration);
-    } else {
-      // Pegar automáticamente las 5 llagas sobre la superficie real de la madera tallada
+    } else if (!isBundled) {
+      // Pegar automáticamente las 5 llagas sobre la superficie real de un modelo personalizado
       this._snapAnchorsToSurface(wrapper);
     }
 
@@ -1035,8 +1102,12 @@ export class CrucifixScene {
   }
 
   _updateBloodDroplets(dt) {
-    if (!this.bloodEnabled) return;
+    if (!this.bloodEnabled && !this.bloodPreviewOverride) return;
     for (const d of this.bloodDroplets) {
+      if (this.calibrationWoundIndex >= 0 && d.woundIndex !== this.calibrationWoundIndex) {
+        d.mesh.visible = false;
+        continue;
+      }
       d.phase += dt / d.cycleDuration;
       if (d.phase >= 1) d.phase -= 1;
 
