@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Halo cálido de la 5.ª Llaga del Costado (llaga del día) -->
+    <path
+        android:fillColor="#2CD49E35"
+        android:pathData="M24,7a17,17 0 1,0 0,34a17,17 0 1,0 0,-34z" />
+    <path
+        android:fillColor="#479E1A16"
+        android:pathData="M24,10.5a13.5,13.5 0 1,0 0,27a13.5,13.5 0 1,0 0,-27z" />
+    <!-- Gota sagrada rubí y oro (Jn 19, 34) -->
+    <path
+        android:fillColor="#B31D1A"
+        android:strokeColor="#EBD08C"
+        android:strokeWidth="1.7"
+        android:pathData="M24,11.5 C24,11.5 34,21.4 34,27.6 A10,10 0 0,1 14,27.6 C14,21.4 24,11.5 24,11.5 Z" />
+    <!-- Destello central -->
+    <path
+        android:fillColor="#FFF1D0"
+        android:pathData="M24,18.2 L26.5,25 L33.2,27.4 L26.5,29.8 L24,36.4 L21.5,29.8 L14.8,27.4 L21.5,25 Z" />
+    <!-- Reflejo de agua viva -->
+    <path
+        android:fillColor="#B8DDF0FA"
+        android:pathData="M28.2,21.2a2.1,2.1 0 1,0 0,4.2a2.1,2.1 0 1,0 0,-4.2z" />
+</vector>

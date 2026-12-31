@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/painting_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:padding="2dp">
+
+    <!-- Halo radial dorado sutil: visible únicamente cuando reproduce en segundo plano -->
+    <ImageView
+        android:id="@+id/painting_widget_live_halo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_painting_live_halo"
+        android:visibility="gone" />
+
+    <!-- Detalle pictórico de Velázquez con viñeta radial transparente -->
+    <ImageView
+        android:id="@+id/painting_widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Detalle de Cristo crucificado de Velázquez"
+        android:scaleType="fitCenter"
+        android:src="@drawable/velazquez_rostro" />
+
+</FrameLayout>

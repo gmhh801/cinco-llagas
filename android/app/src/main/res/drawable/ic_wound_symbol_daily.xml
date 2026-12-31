@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Halo cálido de llaga del día (sereno, sin anillo de reproducción) -->
+    <path
+        android:fillColor="#2BD49E35"
+        android:pathData="M24,8a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <path
+        android:fillColor="#479E1A16"
+        android:pathData="M24,11.5a12.5,12.5 0 1,0 0,25a12.5,12.5 0 1,0 0,-25z" />
+    <!-- Núcleo rubí con bisel oro viejo -->
+    <path
+        android:fillColor="#B31D1A"
+        android:strokeColor="#EBD08C"
+        android:strokeWidth="1.7"
+        android:pathData="M24,15a9,9 0 1,0 0,18a9,9 0 1,0 0,-18z" />
+    <!-- Estrella pasionista de 4 puntas -->
+    <path
+        android:fillColor="#FFF1D0"
+        android:pathData="M24,13.4 L26.6,21.4 L34.6,24 L26.6,26.6 L24,34.6 L21.4,26.6 L13.4,24 L21.4,21.4 Z" />
+</vector>

@@ -50,6 +50,29 @@ public class CincoLlagasWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    public static int getDailyWoundIndex() {
+        Calendar cal = Calendar.getInstance();
+        int dow = cal.get(Calendar.DAY_OF_WEEK);
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        if (dow == Calendar.FRIDAY || hour == 15) {
+            return 4; // Quinta Llaga · Sagrado Costado
+        }
+        switch (dow) {
+            case Calendar.MONDAY:
+                return 0;
+            case Calendar.TUESDAY:
+                return 1;
+            case Calendar.WEDNESDAY:
+                return 2;
+            case Calendar.THURSDAY:
+            case Calendar.SUNDAY:
+                return 3;
+            case Calendar.SATURDAY:
+            default:
+                return 4;
+        }
+    }
+
     static void updateWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         Calendar cal = Calendar.getInstance();
         int dow = cal.get(Calendar.DAY_OF_WEEK);
@@ -57,31 +80,7 @@ public class CincoLlagasWidgetProvider extends AppWidgetProvider {
         boolean isFriday = (dow == Calendar.FRIDAY);
         boolean isHoraNona = (hour == 15);
         boolean liturgical = isFriday || isHoraNona;
-
-        int woundIdx;
-        if (liturgical) {
-            woundIdx = 4; // Quinta Llaga · Sagrado Costado
-        } else {
-            switch (dow) {
-                case Calendar.MONDAY:
-                    woundIdx = 0;
-                    break;
-                case Calendar.TUESDAY:
-                    woundIdx = 1;
-                    break;
-                case Calendar.WEDNESDAY:
-                    woundIdx = 2;
-                    break;
-                case Calendar.THURSDAY:
-                case Calendar.SUNDAY:
-                    woundIdx = 3;
-                    break;
-                case Calendar.SATURDAY:
-                default:
-                    woundIdx = 4;
-                    break;
-            }
-        }
+        int woundIdx = getDailyWoundIndex();
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_cinco_llagas);
         views.setInt(

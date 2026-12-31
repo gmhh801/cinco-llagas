@@ -23,7 +23,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "./icons/signum.svg",
+      "src": "./icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

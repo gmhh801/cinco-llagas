@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Resplandor vivo en reproducción en segundo plano -->
+    <path
+        android:fillColor="#3DEE4438"
+        android:pathData="M24,5a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z" />
+    <!-- Anillo dorado de contemplación activa -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6DA8B"
+        android:strokeWidth="1.8"
+        android:pathData="M24,5.5a18.5,18.5 0 1,0 0,37a18.5,18.5 0 1,0 0,-37z" />
+    <!-- Núcleo rubí luminoso -->
+    <path
+        android:fillColor="#E03128"
+        android:strokeColor="#FFE7A6"
+        android:strokeWidth="1.8"
+        android:pathData="M24,14a10,10 0 1,0 0,20a10,10 0 1,0 0,-20z" />
+    <!-- Destello radiante -->
+    <path
+        android:fillColor="#FFF9EB"
+        android:pathData="M24,11.5 L27.1,20.9 L36.5,24 L27.1,27.1 L24,36.5 L20.9,27.1 L11.5,24 L20.9,20.9 Z" />
+</vector>

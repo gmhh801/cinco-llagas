@@ -157,6 +157,8 @@ export class CrucifixScene {
     this.activeWoundIndex = -1;
     this.currentPreset = 'intro';
     this.compactFraming = true;
+    this.freeExploreMode = false;
+    this.appActive = true;
     this.isBreathing = true;
     this.userDragging = false;
     this.calibrationWoundIndex = -1;
@@ -679,15 +681,7 @@ export class CrucifixScene {
     };
 
     this._onVisibilityChange = () => {
-      if (document.hidden) {
-        if (this._rafId) {
-          cancelAnimationFrame(this._rafId);
-          this._rafId = null;
-        }
-      } else if (!this._rafId) {
-        this._clock.getDelta();
-        this._animate();
-      }
+      this._syncRenderLoop();
     };
     document.addEventListener('visibilitychange', this._onVisibilityChange);
 
@@ -927,6 +921,27 @@ export class CrucifixScene {
     this.focusTarget(this.currentPreset || 'intro', { duration: 0.9 });
   }
 
+  setFreeExploreMode(enabled) {
+    const next = Boolean(enabled);
+    this.freeExploreMode = next;
+    if (this.controls) {
+      if (next) {
+        this.controls.enablePan = true;
+        this.controls.minAzimuthAngle = -Infinity;
+        this.controls.maxAzimuthAngle = Infinity;
+        this.controls.minPolarAngle = Math.PI * 0.12;
+        this.controls.maxPolarAngle = Math.PI * 0.85;
+      } else {
+        this.controls.enablePan = false;
+        this.controls.minAzimuthAngle = -Math.PI * 0.52;
+        this.controls.maxAzimuthAngle = Math.PI * 0.52;
+        this.controls.minPolarAngle = Math.PI * 0.18;
+        this.controls.maxPolarAngle = Math.PI * 0.74;
+      }
+      this.controls.update();
+    }
+  }
+
   focusTarget(targetKey, { duration = 1.65 } = {}) {
     this.currentPreset = targetKey;
     this.camFromPos.copy(this.camera.position);
@@ -968,6 +983,24 @@ export class CrucifixScene {
   triggerWoundPulse(woundIndex) {
     if (woundIndex < 0 || woundIndex >= this.pulseTimer.length) return;
     this.pulseTimer[woundIndex] = 1.0;
+  }
+
+  setAppActive(isActive) {
+    this.appActive = Boolean(isActive);
+    this._syncRenderLoop();
+  }
+
+  _syncRenderLoop() {
+    const shouldRender = this.appActive && !document.hidden;
+    if (!shouldRender) {
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    } else if (!this._rafId) {
+      this._clock.getDelta();
+      this._animate();
+    }
   }
 
   setBreathing(enabled) {
@@ -1177,16 +1210,25 @@ export class CrucifixScene {
 
         this._spherical.copy(this.gyroAnchorSpherical);
         this._spherical.radius = this.camera.position.distanceTo(this.controls.target);
-        this._spherical.theta = THREE.MathUtils.clamp(
-          this.gyroAnchorSpherical.theta + this.gyroCurrentAz,
-          -Math.PI * 0.48,
-          Math.PI * 0.48
-        );
-        this._spherical.phi = THREE.MathUtils.clamp(
-          this.gyroAnchorSpherical.phi + this.gyroCurrentEl,
-          Math.PI * 0.20,
-          Math.PI * 0.72
-        );
+        if (this.freeExploreMode) {
+          this._spherical.theta = this.gyroAnchorSpherical.theta + this.gyroCurrentAz;
+          this._spherical.phi = THREE.MathUtils.clamp(
+            this.gyroAnchorSpherical.phi + this.gyroCurrentEl,
+            Math.PI * 0.14,
+            Math.PI * 0.82
+          );
+        } else {
+          this._spherical.theta = THREE.MathUtils.clamp(
+            this.gyroAnchorSpherical.theta + this.gyroCurrentAz,
+            -Math.PI * 0.48,
+            Math.PI * 0.48
+          );
+          this._spherical.phi = THREE.MathUtils.clamp(
+            this.gyroAnchorSpherical.phi + this.gyroCurrentEl,
+            Math.PI * 0.20,
+            Math.PI * 0.72
+          );
+        }
         this._tempOffset.setFromSpherical(this._spherical);
         this.camera.position.copy(this.controls.target).add(this._tempOffset);
       } else if (this.isBreathing) {

@@ -10,6 +10,13 @@ import {
   playSoftChime,
   playHeartbeatPulse,
 } from './audio/meditationEngine.js';
+import {
+  isNativeVolumeAvailable,
+  getDeviceVolume,
+  openDeviceVolumePanel,
+  subscribeDeviceVolume,
+} from './audio/deviceVolume.js';
+import { syncMiniWidgetState } from './audio/widgetSync.js';
 import { CrucifixScene } from './scene/crucifixScene.js';
 import {
   saveCustomGlb,
@@ -25,6 +32,8 @@ import {
 // ==========================================================================
 const PREFS_KEY = 'cl3d_prefs_v4';
 const BEADS_KEY = 'cl3d_beads_v1';
+const PROGRESS_KEY = 'cl3d_progress_v1';
+const SMART_RESET_MS = 24 * 60 * 60 * 1000;
 
 const SPEED_LIST = [0.85, 1.0, 1.15];
 const AMBIENT_LABELS = {
@@ -34,6 +43,13 @@ const AMBIENT_LABELS = {
   lluvia: 'Lluvia',
 };
 const AMBIENT_ORDER = ['none', 'capilla', 'vigilia', 'lluvia'];
+
+const UI_LEVEL_ORDER = ['esencial', 'oracion', 'profundo'];
+const UI_LEVEL_LABELS = {
+  esencial: 'Esencial',
+  oracion: 'Oración',
+  profundo: 'Profundo',
+};
 
 const UI_LEVEL_NOTES = {
   esencial:
@@ -58,6 +74,7 @@ function loadPrefs() {
       haptic: true,
       gyro: true,
       bloodMode: 'auto', // 'auto' (Viernes o Hora Nona 15h) | 'always' | 'off'
+      smartReset24h: true,
       ...(raw ? JSON.parse(raw) : {}),
     };
   } catch {
@@ -72,8 +89,30 @@ function loadPrefs() {
       haptic: true,
       gyro: true,
       bloodMode: 'auto',
+      smartReset24h: true,
     };
   }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    return {
+      stepIndex: 0,
+      woundIndex: -1,
+      lastActivityAt: 0,
+      finished: false,
+      ...(raw ? JSON.parse(raw) : {}),
+    };
+  } catch {
+    return { stepIndex: 0, woundIndex: -1, lastActivityAt: 0, finished: false };
+  }
+}
+
+function saveProgress(p) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  } catch {}
 }
 
 function savePrefs(p) {
@@ -117,13 +156,15 @@ const el = {
   sceneCanvas: document.getElementById('scene-canvas'),
   tabCorona: document.getElementById('tab-corona'),
   tabLibre: document.getElementById('tab-libre'),
+  btnEssentialFree: document.getElementById('btn-essential-free'),
   btnOratorio: document.getElementById('btn-oratorio'),
   btnExitOratorio: document.getElementById('btn-exit-oratorio'),
   btnSettings: document.getElementById('btn-settings'),
   woundRail: document.getElementById('wound-rail'),
 
-  // Nivel Esencial (Play/Pausa translúcido + anillo de 5 Glorias + silencio + botón ⏭)
+  // Nivel Esencial (Play/Pausa translúcido + anillo de 5 Glorias + silencio + botones ↺ y ⏭)
   essentialDock: document.getElementById('essential-dock'),
+  btnRestartEssential: document.getElementById('btn-restart-essential'),
   btnPlayEssential: document.getElementById('btn-play-essential'),
   btnNextEssential: document.getElementById('btn-next-essential'),
   essentialBeadsSvg: document.getElementById('essential-beads-svg'),
@@ -197,6 +238,8 @@ const el = {
   btnOpenCredits: document.getElementById('btn-open-credits'),
   btnOpenAdvanced: document.getElementById('btn-open-advanced'),
   optUiLevel: document.getElementById('opt-ui-level'),
+  optUiLevelSlider: document.getElementById('opt-ui-level-slider'),
+  uiLevelBadge: document.getElementById('ui-level-badge'),
   uiLevelNote: document.getElementById('ui-level-note'),
   optVariante: document.getElementById('opt-variante'),
   optDia: document.getElementById('opt-dia'),
@@ -207,12 +250,29 @@ const el = {
   optGyro: document.getElementById('opt-gyro'),
   optHaptic: document.getElementById('opt-haptic'),
   optChime: document.getElementById('opt-chime'),
+  optSmartReset: document.getElementById('opt-smart-reset'),
   btnReplayTutorial: document.getElementById('btn-replay-tutorial'),
   modelStatusText: document.getElementById('model-status-text'),
   inputGlbFile: document.getElementById('input-glb-file'),
   btnCalibrateWounds: document.getElementById('btn-calibrate-wounds'),
   btnRestoreCross: document.getElementById('btn-restore-cross'),
   btnResetBeads: document.getElementById('btn-reset-beads'),
+
+  widgetChoiceSheet: document.getElementById('widget-choice-sheet'),
+  widgetChoiceKicker: document.getElementById('widget-choice-kicker'),
+  widgetChoiceTitle: document.getElementById('widget-choice-title'),
+  widgetChoiceDesc: document.getElementById('widget-choice-desc'),
+  btnWidgetMeditateWound: document.getElementById('btn-widget-meditate-wound'),
+  btnWidgetStartFull: document.getElementById('btn-widget-start-full'),
+
+  restartConfirmSheet: document.getElementById('restart-confirm-sheet'),
+  btnRestartCancel: document.getElementById('btn-restart-cancel'),
+  btnRestartConfirm: document.getElementById('btn-restart-confirm'),
+
+  volumeAlert: document.getElementById('volume-alert'),
+  btnVolumeAlertAction: document.getElementById('btn-volume-alert-action'),
+  volumeAlertText: document.getElementById('volume-alert-text'),
+  btnVolumeAlertClose: document.getElementById('btn-volume-alert-close'),
 
   toast: document.getElementById('toast'),
 };
@@ -222,7 +282,10 @@ const el = {
 // ==========================================================================
 const prefs = loadPrefs();
 let beadMap = loadBeads();
+let sessionProgress = loadProgress();
+let pendingWidgetWound = -1;
 let appMode = 'corona'; // 'corona' | 'libre'
+let essentialFreeCamera = false;
 let activeLibreWound = -1;
 let calibrationIdx = -1;
 let calibStepFine = true; // true = 0.003 (Fino) | false = 0.010 (Normal)
@@ -230,6 +293,10 @@ let calibBloodPreview = true;
 let tutorialStep = -1;
 let freeAudioEl = new Audio();
 let toastTimer = null;
+let volumeAlertTimer = null;
+let volumeDismissedManually = false;
+let lastKnownMuted = false;
+let wasEngineActive = false;
 
 // Control de cortinilla de inicio sin bloquear la experiencia
 let splashDismissed = false;
@@ -278,6 +345,52 @@ function showToast(msg, ms = 2600) {
   }, ms);
 }
 
+function hideVolumeAlert() {
+  clearTimeout(volumeAlertTimer);
+  volumeAlertTimer = null;
+  if (el.volumeAlert) {
+    el.volumeAlert.hidden = true;
+    el.volumeAlert.classList.remove('is-pulse');
+  }
+}
+
+function showVolumeAlert({ autoHideMs = 0, pulse = true } = {}) {
+  if (!el.volumeAlert) return;
+  el.volumeAlertText.textContent = isNativeVolumeAvailable()
+    ? 'Sin volumen · Toca para subir'
+    : 'Audio silenciado · Sube el volumen';
+  el.volumeAlert.hidden = false;
+  if (pulse) {
+    el.volumeAlert.classList.remove('is-pulse');
+    void el.volumeAlert.offsetWidth;
+    el.volumeAlert.classList.add('is-pulse');
+  }
+  clearTimeout(volumeAlertTimer);
+  volumeAlertTimer = null;
+  if (autoHideMs > 0) {
+    volumeAlertTimer = setTimeout(() => {
+      hideVolumeAlert();
+    }, autoHideMs);
+  }
+}
+
+async function checkVolumeNotice({ onPlaybackStart = false, autoHideMs = 0, audioEl = engine.audioEl } = {}) {
+  const info = await getDeviceVolume(audioEl);
+  lastKnownMuted = info.muted;
+  if (info.muted) {
+    if (onPlaybackStart) {
+      volumeDismissedManually = false;
+    }
+    if (!volumeDismissedManually) {
+      showVolumeAlert({ autoHideMs, pulse: true });
+      if (onPlaybackStart) triggerHaptic('light');
+    }
+  } else {
+    volumeDismissedManually = false;
+    hideVolumeAlert();
+  }
+}
+
 function dismissSplash(force = false) {
   if (splashDismissed) return;
   if (!force && (!modelReadyFlag || !minSplashDone)) return;
@@ -285,17 +398,91 @@ function dismissSplash(force = false) {
   el.splashScreen.classList.add('is-leaving');
   setTimeout(() => {
     el.splashScreen.hidden = true;
+    if (isNativeVolumeAvailable()) {
+      checkVolumeNotice({ onPlaybackStart: false, autoHideMs: 6500 });
+    }
   }, 520);
 }
 
 // ==========================================================================
 // Nivel de interfaz modular (Esencial · Oración · Profundo)
 // ==========================================================================
+function pushWidgetSyncState({ playing = null, woundIndex = null } = {}) {
+  const isPlaying =
+    playing !== null
+      ? Boolean(playing)
+      : engine.state === 'playing' || engine.state === 'silence' || (!freeAudioEl.paused && !freeAudioEl.ended);
+  const curStep = engine.getCurrentStep();
+  const liveWound =
+    woundIndex !== null
+      ? woundIndex
+      : isPlaying && typeof curStep?.woundIndex === 'number'
+        ? curStep.woundIndex
+        : -1;
+  syncMiniWidgetState({
+    playing: isPlaying,
+    woundIndex: liveWound,
+    activeWoundIndex: sessionProgress.finished ? -1 : sessionProgress.woundIndex,
+    lastActivityAt: sessionProgress.lastActivityAt,
+    smartReset24h: Boolean(prefs.smartReset24h),
+    finished: Boolean(sessionProgress.finished),
+  });
+}
+
+function recordSessionActivity(step, index, { finished = false } = {}) {
+  const wIdx = typeof step?.woundIndex === 'number' ? step.woundIndex : -1;
+  sessionProgress = {
+    stepIndex: Math.max(0, index || 0),
+    woundIndex: wIdx >= 0 ? wIdx : sessionProgress.woundIndex,
+    lastActivityAt: Date.now(),
+    finished: Boolean(finished),
+  };
+  if (index === 0 && !finished) {
+    sessionProgress.woundIndex = -1;
+  }
+  saveProgress(sessionProgress);
+}
+
+function applySmart24hResetIfExpired() {
+  if (!prefs.smartReset24h) return false;
+  if (!sessionProgress.lastActivityAt || sessionProgress.finished) return false;
+  const elapsed = Date.now() - sessionProgress.lastActivityAt;
+  if (elapsed < SMART_RESET_MS) return false;
+
+  beadMap = {};
+  saveBeads(beadMap);
+  sessionProgress = { stepIndex: 0, woundIndex: -1, lastActivityAt: 0, finished: false };
+  saveProgress(sessionProgress);
+  return true;
+}
+
+function setEssentialFreeCamera(enabled, { refocus = true } = {}) {
+  essentialFreeCamera = Boolean(enabled);
+  scene3D.setFreeExploreMode(essentialFreeCamera);
+  if (el.btnEssentialFree) {
+    el.btnEssentialFree.classList.toggle('is-active', essentialFreeCamera);
+    el.btnEssentialFree.setAttribute('aria-pressed', String(essentialFreeCamera));
+    el.btnEssentialFree.title = essentialFreeCamera
+      ? 'Salir de modo libre y volver al enfoque guiado'
+      : 'Centrar modelo y activar modo libre';
+  }
+  if (essentialFreeCamera) {
+    scene3D.focusTarget('intro', { duration: 1.05 });
+  } else if (refocus) {
+    const cur = engine.getCurrentStep();
+    scene3D.focusTarget(cur?.cameraTarget || 'intro', { duration: 1.15 });
+  }
+}
+
 function applyUiLevel(level) {
   const valid = ['esencial', 'oracion', 'profundo'].includes(level) ? level : 'esencial';
   prefs.uiLevel = valid;
   document.documentElement.dataset.uiLevel = valid;
   scene3D.setCompactFraming(valid === 'esencial');
+
+  if (valid !== 'esencial' && essentialFreeCamera) {
+    setEssentialFreeCamera(false, { refocus: false });
+  }
 
   // Si baja desde Profundo mientras estaba en Modo Libre, volver a Corona
   if (valid !== 'profundo' && appMode === 'libre') {
@@ -324,6 +511,13 @@ const scene3D = new CrucifixScene(el.sceneCanvas, {
   onWoundTap(woundIndex) {
     triggerHaptic('double');
     playHeartbeatPulse();
+    if (prefs.uiLevel === 'esencial' && essentialFreeCamera) {
+      const llaga = LLAGAS_PROFUNDIZACION[woundIndex];
+      if (llaga) {
+        scene3D.focusTarget(llaga.id, { duration: 1.2 });
+      }
+      return;
+    }
     if (prefs.uiLevel === 'profundo' && appMode === 'libre') {
       selectLibreWound(woundIndex);
       return;
@@ -359,9 +553,19 @@ const engine = new MeditationEngine({
   onStepChange(step, index, total) {
     renderCoronaStep(step, index, total);
     if (appMode === 'corona' && step) {
-      scene3D.focusTarget(step.cameraTarget, { duration: 1.65 });
+      if (!essentialFreeCamera) {
+        scene3D.focusTarget(step.cameraTarget, { duration: 1.65 });
+      }
       highlightRail(step.cameraTarget);
     }
+    const isPlaying = engine.state === 'playing' || engine.state === 'silence';
+    if (isPlaying || index > 0) {
+      recordSessionActivity(step, index, { finished: false });
+    }
+    pushWidgetSyncState({
+      playing: isPlaying,
+      woundIndex: isPlaying && typeof step?.woundIndex === 'number' ? step.woundIndex : -1,
+    });
   },
   onBeadComplete(beadId, step) {
     beadMap[beadId] = true;
@@ -410,9 +614,25 @@ const engine = new MeditationEngine({
     el.btnPlay.setAttribute('aria-pressed', String(active));
     el.btnPlayEssential.classList.toggle('is-playing', active);
     el.btnPlayEssential.setAttribute('aria-pressed', String(active));
+    el.btnRestartEssential.classList.toggle('is-playing', active);
     el.btnNextEssential.classList.toggle('is-playing', active);
     el.essentialBeadsSvg.classList.toggle('is-playing', active);
     scene3D.setBreathing(active || appMode === 'libre');
+    if (state === 'playing' && !wasEngineActive) {
+      checkVolumeNotice({ onPlaybackStart: true, autoHideMs: 0 });
+    } else if (!active && !volumeAlertTimer) {
+      hideVolumeAlert();
+    }
+    wasEngineActive = active;
+
+    const curStep = engine.getCurrentStep();
+    if (active) {
+      recordSessionActivity(curStep, engine.index, { finished: false });
+    }
+    pushWidgetSyncState({
+      playing: active,
+      woundIndex: active && typeof curStep?.woundIndex === 'number' ? curStep.woundIndex : -1,
+    });
   },
   onSilenceTick(info) {
     if (!info) {
@@ -442,6 +662,14 @@ const engine = new MeditationEngine({
   },
   onFinished() {
     triggerHaptic('finish');
+    sessionProgress = {
+      stepIndex: 0,
+      woundIndex: -1,
+      lastActivityAt: Date.now(),
+      finished: true,
+    };
+    saveProgress(sessionProgress);
+    pushWidgetSyncState({ playing: false, woundIndex: -1 });
     if (prefs.uiLevel !== 'esencial') {
       showToast('Corona de las Cinco Llagas concluida. Que la Pasión de Jesús esté siempre en tu corazón.', 4200);
     }
@@ -449,12 +677,51 @@ const engine = new MeditationEngine({
 });
 
 // ==========================================================================
-// Enlace directo desde el Widget de Android (Llaga del día + autoPlay opcional)
+// Enlace directo desde los Widgets de Android (Llaga del día, Pictórico o Rostro dominical)
 // ==========================================================================
+function openWidgetChoiceDialog(woundIndex, isResumeWound = false) {
+  const llaga = LLAGAS_PROFUNDIZACION[woundIndex];
+  if (!llaga) return;
+  pendingWidgetWound = woundIndex;
+  el.widgetChoiceKicker.textContent = `${llaga.numero} · ${llaga.tituloCorto}`;
+  el.widgetChoiceTitle.textContent = isResumeWound ? '¿Continuar tu oración?' : '¿Cómo deseas orar?';
+  el.widgetChoiceDesc.textContent = isResumeWound
+    ? 'Puedes retomar directamente esta llaga o empezar la Corona completa desde el principio.'
+    : 'Puedes meditar directamente la llaga recomendada de hoy o comenzar toda la Corona.';
+  el.btnWidgetMeditateWound.textContent = isResumeWound
+    ? `Continuar ${llaga.numero.toLowerCase()}`
+    : 'Meditar esta llaga';
+  openSheet('widget-choice-sheet');
+}
+
 function handleWidgetLaunch(detail) {
   if (!detail) return;
+
+  // Domingo (Rostro de Velázquez): entra directamente en contemplación libre
+  if (detail.freeMode) {
+    if (prefs.uiLevel === 'profundo') {
+      setMode('libre');
+      selectLibreWound(-1);
+    } else if (prefs.uiLevel === 'esencial') {
+      setEssentialFreeCamera(true);
+    } else {
+      scene3D.focusTarget('intro', { duration: 1.3 });
+      highlightRail('intro');
+    }
+    return;
+  }
+
   const wIdx = typeof detail.woundIndex === 'number' ? detail.woundIndex : -1;
   const autoPlay = Boolean(detail.autoPlay);
+  const askAction = Boolean(detail.askAction);
+  const isResumeWound = Boolean(detail.isResumeWound);
+
+  if (askAction && wIdx >= 0 && wIdx < LLAGAS_PROFUNDIZACION.length) {
+    setMode('corona');
+    openWidgetChoiceDialog(wIdx, isResumeWound);
+    return;
+  }
+
   if (wIdx >= 0 && wIdx < LLAGAS_PROFUNDIZACION.length) {
     const stepIdx = engine.steps.findIndex((s) => s.id === `llaga-${wIdx + 1}-oracion`);
     if (stepIdx >= 0) {
@@ -479,6 +746,11 @@ function consumePendingWidgetLaunch() {
 
 window.addEventListener('widget-launch', (e) => {
   handleWidgetLaunch(e.detail);
+});
+
+window.addEventListener('native-pause-prayer', () => {
+  engine.pause();
+  try { freeAudioEl.pause(); } catch {}
 });
 
 // ==========================================================================
@@ -957,8 +1229,19 @@ function applyLiturgicalEffects() {
 }
 
 function syncSettingsUI() {
-  el.optUiLevel.querySelectorAll('.pill-opt').forEach((b) => {
+  const levelIdx = Math.max(0, UI_LEVEL_ORDER.indexOf(prefs.uiLevel));
+  el.optUiLevel.style.setProperty('--level-pct', `${levelIdx * 50}%`);
+  if (el.optUiLevelSlider) {
+    el.optUiLevelSlider.value = String(levelIdx);
+  }
+  if (el.uiLevelBadge) {
+    el.uiLevelBadge.textContent = UI_LEVEL_LABELS[prefs.uiLevel] || 'Esencial';
+  }
+  el.optUiLevel.querySelectorAll('.level-stop-label').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.val === prefs.uiLevel);
+  });
+  el.optUiLevel.querySelectorAll('.level-tick').forEach((t) => {
+    t.classList.toggle('is-passed', Number(t.dataset.step) <= levelIdx);
   });
   el.uiLevelNote.textContent = UI_LEVEL_NOTES[prefs.uiLevel] || UI_LEVEL_NOTES.esencial;
 
@@ -981,6 +1264,9 @@ function syncSettingsUI() {
   el.optGyro.checked = Boolean(prefs.gyro);
   el.optHaptic.checked = Boolean(prefs.haptic);
   el.optChime.checked = Boolean(prefs.chime);
+  if (el.optSmartReset) {
+    el.optSmartReset.checked = Boolean(prefs.smartReset24h);
+  }
   el.btnSpeed.textContent = `${prefs.rate.toFixed(2).replace(/\.00$/, '.0')}×`;
   el.btnAmbientQuick.textContent = `♪ ${AMBIENT_LABELS[prefs.ambient] || 'Silencio'}`;
   el.btnLibreAmbient.textContent = `♪ ${AMBIENT_LABELS[prefs.ambient] || 'Silencio'}`;
@@ -1011,6 +1297,11 @@ el.splashScreen.addEventListener('click', () => dismissSplash(true));
 
 el.tabCorona.addEventListener('click', () => setMode('corona'));
 el.tabLibre.addEventListener('click', () => setMode('libre'));
+
+el.btnEssentialFree.addEventListener('click', () => {
+  triggerHaptic('light');
+  setEssentialFreeCamera(!essentialFreeCamera);
+});
 
 el.btnOratorio.addEventListener('click', () => {
   document.body.classList.add('is-oratorio');
@@ -1064,10 +1355,62 @@ el.woundRail.querySelectorAll('.wound-pill').forEach((btn) => {
 });
 
 // Controles de la Corona (tanto en Nivel Esencial como en Oración/Profundo)
+function restartCoronaFromBeginning({ autoPlay = null } = {}) {
+  const wasActive =
+    autoPlay !== null ? Boolean(autoPlay) : engine.state === 'playing' || engine.state === 'silence';
+  if (essentialFreeCamera) {
+    setEssentialFreeCamera(false, { refocus: false });
+  }
+  beadMap = {};
+  saveBeads(beadMap);
+  sessionProgress = { stepIndex: 0, woundIndex: -1, lastActivityAt: 0, finished: false };
+  saveProgress(sessionProgress);
+  engine.resetToStart({ autoPlay: wasActive });
+  renderBeadsForStep(engine.getCurrentStep());
+  scene3D.focusTarget('intro', { duration: 1.4 });
+  highlightRail('intro');
+  pushWidgetSyncState({ playing: wasActive, woundIndex: -1 });
+  triggerHaptic('light');
+  if (prefs.uiLevel !== 'esencial') {
+    showToast('Oración reiniciada desde el principio', 2200);
+  }
+}
+
 el.btnPlay.addEventListener('click', () => engine.togglePlayPause());
 el.btnPlayEssential.addEventListener('click', () => {
   triggerHaptic('light');
   engine.togglePlayPause();
+});
+el.btnRestartEssential.addEventListener('click', () => {
+  triggerHaptic('light');
+  openSheet('restart-confirm-sheet');
+});
+el.btnRestartCancel.addEventListener('click', () => {
+  closeSheet('restart-confirm-sheet');
+});
+el.btnRestartConfirm.addEventListener('click', () => {
+  closeSheet('restart-confirm-sheet');
+  restartCoronaFromBeginning();
+});
+el.btnWidgetMeditateWound.addEventListener('click', () => {
+  closeSheet('widget-choice-sheet');
+  const wIdx = pendingWidgetWound;
+  pendingWidgetWound = -1;
+  if (wIdx >= 0 && wIdx < LLAGAS_PROFUNDIZACION.length) {
+    if (essentialFreeCamera) setEssentialFreeCamera(false, { refocus: false });
+    const stepIdx = engine.steps.findIndex((s) => s.id === `llaga-${wIdx + 1}-oracion`);
+    if (stepIdx >= 0) {
+      setMode('corona');
+      engine.jumpTo(stepIdx, { autoPlay: true });
+      scene3D.triggerWoundPulse(wIdx);
+    }
+  }
+});
+el.btnWidgetStartFull.addEventListener('click', () => {
+  closeSheet('widget-choice-sheet');
+  pendingWidgetWound = -1;
+  setMode('corona');
+  restartCoronaFromBeginning({ autoPlay: true });
 });
 el.btnNextEssential.addEventListener('click', () => {
   triggerHaptic('light');
@@ -1075,6 +1418,34 @@ el.btnNextEssential.addEventListener('click', () => {
     engine.skipSilence();
   } else {
     engine.next();
+  }
+});
+
+// Aviso interactivo de volumen del dispositivo
+el.btnVolumeAlertAction.addEventListener('click', async () => {
+  triggerHaptic('light');
+  if (isNativeVolumeAvailable()) {
+    await openDeviceVolumePanel();
+    setTimeout(() => checkVolumeNotice({ onPlaybackStart: false, autoHideMs: 0 }), 400);
+  } else {
+    try {
+      engine.audioEl.muted = false;
+      if (engine.audioEl.volume === 0) engine.audioEl.volume = 1;
+      freeAudioEl.muted = false;
+      if (freeAudioEl.volume === 0) freeAudioEl.volume = 1;
+    } catch {}
+    hideVolumeAlert();
+  }
+});
+el.btnVolumeAlertClose.addEventListener('click', () => {
+  volumeDismissedManually = true;
+  hideVolumeAlert();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!el.widgetChoiceSheet.hidden) closeSheet('widget-choice-sheet');
+    else if (!el.restartConfirmSheet.hidden) closeSheet('restart-confirm-sheet');
   }
 });
 el.btnPrev.addEventListener('click', () => engine.prev());
@@ -1128,19 +1499,47 @@ el.btnLibreListen.addEventListener('click', () => {
     freeAudioEl.pause();
     freeAudioEl.src = llaga.audioSrc;
     freeAudioEl.playbackRate = prefs.rate;
+    freeAudioEl.onended = () => {
+      const engineActive = engine.state === 'playing' || engine.state === 'silence';
+      if (!engineActive) pushWidgetSyncState({ playing: false, woundIndex: -1 });
+    };
+    freeAudioEl.onpause = () => {
+      const engineActive = engine.state === 'playing' || engine.state === 'silence';
+      if (!engineActive) pushWidgetSyncState({ playing: false, woundIndex: -1 });
+    };
     freeAudioEl.play();
+    sessionProgress = {
+      stepIndex: sessionProgress.stepIndex,
+      woundIndex: activeLibreWound,
+      lastActivityAt: Date.now(),
+      finished: false,
+    };
+    saveProgress(sessionProgress);
+    pushWidgetSyncState({ playing: true, woundIndex: activeLibreWound });
+    checkVolumeNotice({ onPlaybackStart: true, autoHideMs: 0, audioEl: freeAudioEl });
     scene3D.triggerWoundPulse(activeLibreWound);
     playSoftChime(0.05);
   } catch {}
 });
 
-// Ajustes en modal
-el.optUiLevel.addEventListener('click', (e) => {
-  const btn = e.target.closest('.pill-opt');
-  if (!btn) return;
-  applyUiLevel(btn.dataset.val);
+// Ajustes en modal: medidor deslizable de 3 niveles
+function handleUiLevelSelection(nextLevel) {
+  if (!UI_LEVEL_ORDER.includes(nextLevel) || nextLevel === prefs.uiLevel) return;
+  triggerHaptic('light');
+  applyUiLevel(nextLevel);
   savePrefs(prefs);
   syncSettingsUI();
+}
+
+el.optUiLevelSlider.addEventListener('input', (e) => {
+  const idx = Math.max(0, Math.min(2, Number(e.target.value) || 0));
+  handleUiLevelSelection(UI_LEVEL_ORDER[idx]);
+});
+
+el.optUiLevel.addEventListener('click', (e) => {
+  const btn = e.target.closest('.level-stop-label');
+  if (!btn) return;
+  handleUiLevelSelection(btn.dataset.val);
 });
 
 el.optVariante.addEventListener('click', (e) => {
@@ -1202,6 +1601,18 @@ el.optChime.addEventListener('change', () => {
   prefs.chime = el.optChime.checked;
   savePrefs(prefs);
   engine.setChime(prefs.chime);
+});
+
+el.optSmartReset?.addEventListener('change', () => {
+  prefs.smartReset24h = el.optSmartReset.checked;
+  savePrefs(prefs);
+  pushWidgetSyncState();
+  showToast(
+    prefs.smartReset24h
+      ? 'Reinicio inteligente cada 24 h activado'
+      : 'Reinicio automático de 24 h desactivado',
+    2200
+  );
 });
 
 // Importar y calibrar modelo 3D .glb (en Opciones Avanzadas)
@@ -1322,7 +1733,19 @@ async function bootstrap() {
 
   applyUiLevel(prefs.uiLevel);
   syncSettingsUI();
+  const autoResetDone = applySmart24hResetIfExpired();
   rebuildScript();
+
+  if (!autoResetDone && !sessionProgress.finished && sessionProgress.stepIndex > 0 && sessionProgress.stepIndex < engine.steps.length) {
+    engine.index = sessionProgress.stepIndex;
+    renderCoronaStep(engine.getCurrentStep(), engine.index, engine.steps.length);
+    const restoredStep = engine.getCurrentStep();
+    if (restoredStep) {
+      scene3D.focusTarget(restoredStep.cameraTarget, { duration: 1.0 });
+      highlightRail(restoredStep.cameraTarget);
+    }
+  }
+  pushWidgetSyncState({ playing: false, woundIndex: -1 });
 
   if (prefs.gyro) {
     applyGyroPref(true, false);
@@ -1331,6 +1754,41 @@ async function bootstrap() {
   setInterval(() => {
     if (prefs.bloodMode === 'auto') applyLiturgicalEffects();
   }, 60_000);
+
+  // Escucha en tiempo real de cambios de volumen del dispositivo
+  subscribeDeviceVolume(
+    (info) => {
+      const wasMuted = lastKnownMuted;
+      lastKnownMuted = info.muted;
+      if (!info.muted) {
+        volumeDismissedManually = false;
+        hideVolumeAlert();
+        return;
+      }
+      const isAudioPlaying =
+        engine.state === 'playing' || (!freeAudioEl.paused && !freeAudioEl.ended);
+      if (isAudioPlaying && (!wasMuted || !volumeDismissedManually)) {
+        volumeDismissedManually = false;
+        showVolumeAlert({ autoHideMs: 0, pulse: true });
+      }
+    },
+    [engine.audioEl, freeAudioEl]
+  );
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const isAudioPlaying =
+        engine.state === 'playing' || (!freeAudioEl.paused && !freeAudioEl.ended);
+      if (isAudioPlaying) {
+        checkVolumeNotice({ onPlaybackStart: false, autoHideMs: 0 });
+      } else if (applySmart24hResetIfExpired()) {
+        engine.resetToStart({ autoPlay: false });
+        renderBeadsForStep(engine.getCurrentStep());
+        scene3D.focusTarget('intro', { duration: 1.0 });
+        pushWidgetSyncState({ playing: false, woundIndex: -1 });
+      }
+    }
+  });
 
   const savedCal = loadWoundCalibration();
   const storedModel = await loadCustomGlb();
@@ -1354,12 +1812,19 @@ async function bootstrap() {
     }
   }
 
-  // Integración con Capacitor Android (botón Atrás nativo)
+  // Integración con Capacitor Android (botón Atrás nativo + pausa GPU en segundo plano)
   try {
     if (window.Capacitor?.isNativePlatform?.()) {
       const { App } = await import('@capacitor/app');
+      App.addListener('appStateChange', ({ isActive }) => {
+        scene3D.setAppActive(isActive);
+      });
       App.addListener('backButton', () => {
-        if (calibrationIdx >= 0) {
+        if (!el.widgetChoiceSheet.hidden) {
+          closeSheet('widget-choice-sheet');
+        } else if (!el.restartConfirmSheet.hidden) {
+          closeSheet('restart-confirm-sheet');
+        } else if (calibrationIdx >= 0) {
           finishCalibration();
         } else if (!el.advancedSheet.hidden) {
           closeSheet('advanced-sheet');

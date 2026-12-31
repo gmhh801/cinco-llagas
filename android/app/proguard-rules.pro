@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Mantener los plugins nativos Capacitor en builds R8
+-keep class com.pasionistasreg.cincollagas.DeviceVolumePlugin { *; }
+-keep class com.pasionistasreg.cincollagas.WidgetSyncPlugin { *; }

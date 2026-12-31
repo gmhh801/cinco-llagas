@@ -1,8 +1,9 @@
-const CACHE_NAME = 'cinco-llagas-3d-v1.1.0';
+const CACHE_NAME = 'cinco-llagas-3d-v1.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './icons/icon.svg',
   './icons/signum.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

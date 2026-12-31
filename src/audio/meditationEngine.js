@@ -464,6 +464,32 @@ export class MeditationEngine {
     this._emitState();
   }
 
+  resetToStart({ autoPlay = false } = {}) {
+    if (!this.steps.length) return;
+    this._runToken += 1;
+    this._cancelSpeechAndAudio();
+    this.cb.onSilenceTick?.(null);
+    this.index = 0;
+
+    if (autoPlay) {
+      this.state = 'playing';
+      this._acquireWakeLock();
+      if (this.ambientMode !== 'none') {
+        this.ambient.start(this.ambientMode);
+      }
+      this._emitState();
+      this._playCurrentStep(this._runToken);
+    } else {
+      this.state = 'idle';
+      this._releaseWakeLock();
+      if (!this.ambientAlwaysOn) {
+        this.ambient.stop(0.5);
+      }
+      this._emitState();
+      this._emitStep();
+    }
+  }
+
   jumpTo(stepIndex, { autoPlay = false } = {}) {
     if (!this.steps.length) return;
     const clamped = Math.max(0, Math.min(stepIndex, this.steps.length - 1));

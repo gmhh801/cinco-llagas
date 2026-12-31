@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Sombra sutil para legibilidad sobre cualquier fondo -->
+    <path
+        android:fillColor="#38080505"
+        android:pathData="M24,13a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z" />
+    <!-- Núcleo rubí apagado -->
+    <path
+        android:fillColor="#597A1816"
+        android:strokeColor="#80D49E35"
+        android:strokeWidth="1.2"
+        android:pathData="M24,16.5a7.5,7.5 0 1,0 0,15a7.5,7.5 0 1,0 0,-15z" />
+    <!-- Destello cruciforme tenue -->
+    <path
+        android:fillColor="#73EBD08C"
+        android:pathData="M24,17.2 L25.8,22.2 L30.8,24 L25.8,25.8 L24,30.8 L22.2,25.8 L17.2,24 L22.2,22.2 Z" />
+</vector>

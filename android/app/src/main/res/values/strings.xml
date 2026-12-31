@@ -6,4 +6,8 @@
     <string name="custom_url_scheme">com.pasionistasreg.cincollagas</string>
     <string name="widget_label">Cinco Llagas · Contemplación</string>
     <string name="widget_description">Llaga sugerida del día, jaculatoria contemplativa y acceso directo a orar en 3D.</string>
+    <string name="mini_widget_label">Cinco Llagas · Cinco Símbolos</string>
+    <string name="mini_widget_description">Widget transparente con 5 elementos simbólicos: muestra en vivo la llaga reproducida en segundo plano o la llaga del día.</string>
+    <string name="painting_widget_label">Cinco Llagas · Velázquez</string>
+    <string name="painting_widget_description">Detalle pictórico de Velázquez con viñeta transparente: muestra tu llaga activa del día, la recomendada o el Rostro los domingos.</string>
 </resources>
