@@ -9,15 +9,24 @@
   <link rel="canonical" href="https://gmhh801.github.io/cinco-llagas/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_MX" />
+  <meta property="og:site_name" content="Colección Pasionista · Geovani Misael Hernández" />
   <meta property="og:title" content="Cinco Llagas · Contemplación 3D" />
   <meta property="og:description" content="Meditación interactiva en 3D sincronizada con la Corona de las Cinco Llagas de la Congregación de la Pasión: audio neuronal Opus offline, silencio contemplativo, giroscopio y profundización espiritual." />
   <meta property="og:url" content="https://gmhh801.github.io/cinco-llagas/" />
-  <meta property="og:image" content="https://gmhh801.github.io/cinco-llagas/icons/icon-512.png" />
+  <meta property="og:image" content="https://gmhh801.github.io/cinco-llagas/icons/og-banner.jpg?v=1" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cinco Llagas · Contemplación 3D — Cruz dorada con cinco destellos rubí-oro y anillos orbitales sobre fondo oscuro de capilla" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cinco Llagas · Contemplación 3D" />
+  <meta name="twitter:description" content="Corona interactiva en 3D sincronizada con audio neuronal Opus offline, silencio contemplativo y profundización espiritual." />
+  <meta name="twitter:image" content="https://gmhh801.github.io/cinco-llagas/icons/og-banner.jpg?v=1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Cinco Llagas · Contemplación 3D</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icons/signum.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script type="application/ld+json">
   {
@@ -26,7 +35,7 @@
     "@id": "https://gmhh801.github.io/cinco-llagas/#app",
     "name": "Cinco Llagas · Contemplación 3D",
     "url": "https://gmhh801.github.io/cinco-llagas/",
-    "downloadUrl": "https://github.com/gmhh801/cinco-llagas/releases/download/v1.1.0/Cinco-Llagas-3D-v1.1.0.apk",
+    "downloadUrl": "https://github.com/gmhh801/cinco-llagas/releases/download/v1.2.0/Cinco-Llagas-3D-v1.2.0.apk",
     "sameAs": "https://doi.org/10.5281/zenodo.25745487",
     "identifier": {
       "@type": "PropertyValue",
@@ -37,12 +46,12 @@
     "codeRepository": "https://github.com/gmhh801/cinco-llagas",
     "applicationCategory": "LifestyleApplication",
     "operatingSystem": "Web, Android 6.0+, iOS, Linux, Windows, macOS",
-    "softwareVersion": "1.1.0",
+    "softwareVersion": "1.2.0",
     "programmingLanguage": ["HTML", "CSS", "JavaScript", "Java"],
     "inLanguage": "es",
     "isAccessibleForFree": true,
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-    "description": "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7, R8 y widget de escritorio) 100 % offline para contemplar en 3D la Corona de las Cinco Llagas de la Congregación de la Pasión, con interfaz modular en 3 niveles, audio neuronal Opus sincronizado, silencio contemplativo, atmósferas Web Audio, respuesta háptica nativa, giroscopio contemplativo, profundización bíblica y sentencias de San Pablo de la Cruz.",
+    "description": "Aplicación web progresiva (PWA) y app nativa para Android (APK firmada con Capacitor 7, R8, reproducción en segundo plano y 3 widgets nativos: contemplación 4×2, cinco símbolos y detalle pictórico de Velázquez) 100 % offline para contemplar en 3D la Corona de las Cinco Llagas de la Congregación de la Pasión, con interfaz modular en 3 niveles, audio neuronal Opus sincronizado con detección de volumen multimedia, silencio contemplativo, atmósferas Web Audio, respuesta háptica nativa, giroscopio contemplativo, reinicio inteligente 24 h, profundización bíblica y sentencias de San Pablo de la Cruz.",
     "creator": {
       "@type": "Person",
       "@id": "https://gmhh801.github.io/#person",
@@ -55,9 +64,9 @@
     }
   }
   </script>
-  <script type="module" crossorigin src="./assets/index-BW-w3E9u.js"></script>
+  <script type="module" crossorigin src="./assets/index-C6he1Qey.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/three-DpcrFxGD.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-Ca6doM5D.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-MzsQXspH.css">
 </head>
 <body>
   <!-- Cortinilla ligera de inicio (corre en paralelo con la decodificación Draco; tocable para omitir) -->
@@ -82,8 +91,19 @@
     ✦ Mostrar controles
   </button>
 
-  <!-- Barra superior contemplativa (en Nivel Esencial solo muestra el icono ⚙ discreto) -->
+  <!-- Barra superior contemplativa (en Nivel Esencial muestra centrar/modo libre a la izq. y ⚙ a la der.) -->
   <header class="hud-topbar" id="hud-topbar">
+    <button class="hud-icon-btn essential-only" id="btn-essential-free" title="Centrar modelo y activar modo libre" aria-label="Centrar modelo y modo libre" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="5.5" />
+        <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+        <line x1="12" y1="2.5" x2="12" y2="5.5" />
+        <line x1="12" y1="18.5" x2="12" y2="21.5" />
+        <line x1="2.5" y1="12" x2="5.5" y2="12" />
+        <line x1="18.5" y1="12" x2="21.5" y2="12" />
+      </svg>
+    </button>
+
     <div class="brand-wrap">
       <img src="./icons/signum.svg" alt="Signo Pasionista" class="brand-emblem" />
       <div class="brand-text">
@@ -117,10 +137,12 @@
     <button class="wound-pill" data-focus="llaga-5" data-wound="4">V · Costado</button>
   </nav>
 
-  <!-- Nivel 1 · Esencial (por defecto): Botón translúcido Play/Pausa centrado con anillo de 5 Glorias + silencio + botón ⏭ -->
+  <!-- Nivel 1 · Esencial (por defecto): Botón translúcido Play/Pausa centrado con anillo de 5 Glorias + silencio + botón ↺ (izq.) y ⏭ (der.) -->
   <div class="essential-dock" id="essential-dock">
     <div class="essential-row">
-      <span class="essential-spacer" aria-hidden="true"></span>
+      <button class="essential-side-btn essential-restart-btn" id="btn-restart-essential" aria-label="Reiniciar oración desde el principio" title="Reiniciar desde el principio">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
       <div class="essential-orb-wrap">
         <svg class="essential-beads-svg" id="essential-beads-svg" viewBox="0 0 80 80" aria-hidden="true"></svg>
         <svg class="essential-silence-svg" id="essential-silence-svg" viewBox="0 0 80 80" aria-hidden="true">
@@ -132,8 +154,8 @@
           <svg class="icon-pause" viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
         </button>
       </div>
-      <button class="essential-next-btn" id="btn-next-essential" aria-label="Siguiente paso o saltar silencio" title="Siguiente">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+      <button class="essential-side-btn essential-next-btn" id="btn-next-essential" aria-label="Siguiente paso o saltar silencio" title="Siguiente">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
       </button>
     </div>
   </div>
@@ -326,18 +348,41 @@
       </div>
 
       <div class="sheet-body">
-        <div class="setting-block">
-          <label class="setting-label">Nivel de interfaz</label>
-          <div class="pill-grid cols-3" id="opt-ui-level">
-            <button class="pill-opt is-active" data-val="esencial">Esencial</button>
-            <button class="pill-opt" data-val="oracion">Oración</button>
-            <button class="pill-opt" data-val="profundo">Profundo</button>
+        <div class="setting-block setting-level-block">
+          <div class="level-slider-head">
+            <label class="setting-label mb-0" for="opt-ui-level-slider">Nivel de interfaz</label>
+            <span class="level-slider-badge" id="ui-level-badge">Esencial</span>
+          </div>
+          <div class="level-slider-wrap" id="opt-ui-level" style="--level-pct: 0%;">
+            <div class="level-slider-track-wrap">
+              <div class="level-slider-ticks" aria-hidden="true">
+                <span class="level-tick is-passed" data-step="0"></span>
+                <span class="level-tick" data-step="1"></span>
+                <span class="level-tick" data-step="2"></span>
+              </div>
+              <input
+                type="range"
+                id="opt-ui-level-slider"
+                class="level-slider-input"
+                min="0"
+                max="2"
+                step="1"
+                value="0"
+                aria-label="Nivel de interfaz: Esencial, Oración o Profundo"
+              />
+            </div>
+            <div class="level-slider-labels" role="group" aria-label="Elegir nivel de interfaz">
+              <button type="button" class="level-stop-label is-active" data-val="esencial" data-step="0">Esencial</button>
+              <button type="button" class="level-stop-label" data-val="oracion" data-step="1">Oración</button>
+              <button type="button" class="level-stop-label" data-val="profundo" data-step="2">Profundo</button>
+            </div>
           </div>
           <p class="setting-help" id="ui-level-note">
             Esencial: solo el Crucificado 3D y el botón translúcido de Play/Pausa, sin texto.
           </p>
         </div>
 
+        <div class="settings-extended" id="settings-extended">
         <div class="setting-block">
           <label class="setting-label">Modalidad de la Corona</label>
           <div class="pill-grid" id="opt-variante">
@@ -427,6 +472,7 @@
             <span>→</span>
           </button>
         </div>
+        </div>
       </div>
     </div>
   </aside>
@@ -437,7 +483,7 @@
     <div class="sheet-card" role="dialog" aria-label="Créditos y fuentes">
       <div class="sheet-header">
         <div>
-          <span class="sheet-kicker">Cinco Llagas · v1.1.0</span>
+          <span class="sheet-kicker">Cinco Llagas · v1.2.0</span>
           <h2>Créditos y Fuentes</h2>
         </div>
         <button class="hud-icon-btn" data-close-sheet="credits-sheet" aria-label="Cerrar">✕</button>
@@ -485,6 +531,13 @@
           </p>
         </div>
 
+        <div class="credit-block">
+          <span class="depth-label">Obra pictórica del widget (Dominio Público)</span>
+          <p class="credit-prose">
+            <em>Cristo crucificado</em> — <strong>Diego Velázquez</strong> (c. 1632, Museo Nacional del Prado, Madrid). Detalles de las Cinco Llagas y del Rostro en dominio público (PD-Art, vía Wikimedia Commons).
+          </p>
+        </div>
+
         <div class="credit-block mb-0">
           <span class="depth-label">Fuentes devocionales</span>
           <ul class="credit-list">
@@ -510,6 +563,16 @@
       </div>
 
       <div class="sheet-body">
+        <div class="setting-block setting-row">
+          <div>
+            <span class="setting-label mb-0">Reinicio inteligente cada 24 h</span>
+            <p class="setting-help">Si no concluyes la Corona, reinicia al principio y limpia las cuentas tras 24 horas sin actividad.</p>
+          </div>
+          <input type="checkbox" id="opt-smart-reset" class="toggle-switch" checked />
+        </div>
+
+        <hr class="sheet-divider" />
+
         <div class="setting-block">
           <label class="setting-label">Crucifijo 3D activo (.glb)</label>
           <p class="setting-help" id="model-status-text">
@@ -530,6 +593,55 @@
       </div>
     </div>
   </aside>
+
+  <!-- Modal de diálogo al abrir desde el widget pictórico -->
+  <aside class="sheet-overlay is-centered" id="widget-choice-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="widget-choice-sheet"></div>
+    <div class="sheet-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="widget-choice-title" aria-describedby="widget-choice-desc">
+      <div class="confirm-body">
+        <span class="sheet-kicker" id="widget-choice-kicker">Llaga del día</span>
+        <h2 id="widget-choice-title">¿Cómo deseas orar?</h2>
+        <p id="widget-choice-desc" class="confirm-desc">
+          Puedes meditar directamente esta llaga o comenzar la Corona completa desde el principio.
+        </p>
+        <div class="confirm-actions-stack">
+          <button class="chip-btn is-crimson full-width" id="btn-widget-meditate-wound" type="button">Meditar esta llaga</button>
+          <button class="chip-btn is-subtle full-width" id="btn-widget-start-full" type="button">Empezar toda la Corona</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal de confirmación: Reiniciar oración desde el principio -->
+  <aside class="sheet-overlay is-centered" id="restart-confirm-sheet" hidden aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet="restart-confirm-sheet"></div>
+    <div class="sheet-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="restart-confirm-title" aria-describedby="restart-confirm-desc">
+      <div class="confirm-body">
+        <span class="sheet-kicker">Corona de las Cinco Llagas</span>
+        <h2 id="restart-confirm-title">¿Volver al inicio?</h2>
+        <p id="restart-confirm-desc" class="confirm-desc">
+          ¿Realmente quieres reiniciar la oración y las cuentas desde el principio?
+        </p>
+        <div class="confirm-actions">
+          <button class="chip-btn is-subtle" id="btn-restart-cancel" type="button">Cancelar</button>
+          <button class="chip-btn is-crimson" id="btn-restart-confirm" type="button">Sí, ir al inicio</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Aviso de dispositivo sin volumen -->
+  <div class="volume-alert" id="volume-alert" hidden role="alert" aria-live="assertive">
+    <button class="volume-alert-main" id="btn-volume-alert-action" type="button">
+      <svg class="volume-alert-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </svg>
+      <span class="volume-alert-text" id="volume-alert-text">Sin volumen · Sube el volumen para escuchar</span>
+    </button>
+    <button class="volume-alert-close" id="btn-volume-alert-close" type="button" aria-label="Cerrar aviso de volumen">✕</button>
+  </div>
 
   <!-- Notificación sutil (toast) -->
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
